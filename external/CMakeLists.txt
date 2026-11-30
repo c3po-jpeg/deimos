@@ -3,4 +3,5 @@
 # Each third-party library lives in its own subdirectory and exposes a
 # CMake target that src/CMakeLists.txt can link against by name.
 # ---------------------------------------------------------------------------
+add_subdirectory(Jolt)
 add_subdirectory(imgui)

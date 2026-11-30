@@ -4,6 +4,7 @@ add_executable(deimos
     application.cxx
     camera.cxx
     gui.cxx
+    physicsWorld.cxx
 )
 
 target_link_libraries(deimos
@@ -13,15 +14,14 @@ target_link_libraries(deimos
         deimos_math   # your custom math library
         deimos_renderer
         deimos_geometry
-        deimos_physics
+        Jolt::Jolt
         imgui            # Dear ImGui (Vulkan + SDL3 backends)
 )
 
 target_include_directories(deimos
     PRIVATE
         ../renderer/headers
-        ../physics/headers
         ../geometry/headers
-        # deimos_math and imgui expose their own include dirs via PUBLIC
+        # Jolt, deimos_math, and imgui expose their include dirs via PUBLIC
         # in their own CMakeLists, so no need to repeat them here.
 )

@@ -88,6 +88,35 @@ brew install cmake sdl2 vulkan-headers vulkan-tools
 
 ## Building and Running
 
+### Jolt Physics
+
+Jolt is built from the vendored sources in `external/Jolt`. The
+`external/Jolt/CMakeLists.txt` wrapper includes Jolt's `Jolt.cmake`, which
+creates the static `Jolt` library and the `Jolt::Jolt` target. The `external`
+CMake project adds that target before the application, and `src/CMakeLists.txt`
+links it to `deimos`. Jolt's include directory is propagated by the target, so
+project sources can include headers such as:
+
+```cpp
+#include <Jolt/Jolt.h>
+```
+
+Configure and build as usual; this compiles Jolt along with the application:
+
+```bash
+cmake -S . -B build
+cmake --build build
+```
+
+To build only the Jolt library:
+
+```bash
+cmake --build build --target Jolt
+```
+
+The vendored `external/Jolt` directory must contain Jolt's source tree and its
+`Jolt.cmake` file.
+
 ### Windows (MSYS2)
 
 1. **Open an MSYS2 terminal** – either
