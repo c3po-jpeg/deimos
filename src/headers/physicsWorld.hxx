@@ -184,10 +184,8 @@ public:
     PhysicsWorld &operator=(const PhysicsWorld &) = delete;
 
     // width/height/depth are FULL extents (halved internally for Jolt).
-    JPH::BodyID addStaticBox(float width, float height, float depth, const BodySettings &settings);
-    JPH::BodyID addMovingBox(float width, float height, float depth, const BodySettings &settings);
-    JPH::BodyID addStaticSphere(float radius, const BodySettings &settings);
-    JPH::BodyID addMovingSphere(float radius, const BodySettings &settings);
+    JPH::BodyID addBox(float width, float height, float depth,bool isStatic, const BodySettings &settings);
+    JPH::BodyID addSphere(float radius, bool isStatic, const BodySettings &settings);
 
     void update(float delta);
 

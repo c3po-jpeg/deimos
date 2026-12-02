@@ -122,32 +122,18 @@ JPH::BodyID PhysicsWorld::createBody(
     return id;
 }
 
-JPH::BodyID PhysicsWorld::addStaticBox(float width, float height, float depth, const BodySettings &settings)
+JPH::BodyID PhysicsWorld::addBox(float width, float height, float depth, bool isStatic, const BodySettings &settings)
 {
     JPH::BoxShapeSettings shapeSettings(JPH::Vec3(width * 0.5f, height * 0.5f, depth * 0.5f));
     shapeSettings.SetEmbedded(); // lives on the stack
-    return createBody(shapeSettings, settings, true);
+    return createBody(shapeSettings, settings, isStatic);
 }
 
-JPH::BodyID PhysicsWorld::addMovingBox(float width, float height, float depth, const BodySettings &settings)
-{
-    JPH::BoxShapeSettings shapeSettings(JPH::Vec3(width * 0.5f, height * 0.5f, depth * 0.5f));
-    shapeSettings.SetEmbedded();
-    return createBody(shapeSettings, settings, false);
-}
-
-JPH::BodyID PhysicsWorld::addStaticSphere(float radius, const BodySettings &settings)
+JPH::BodyID PhysicsWorld::addSphere(float radius, bool isStatic, const BodySettings &settings)
 {
     JPH::SphereShapeSettings shapeSettings(radius);
     shapeSettings.SetEmbedded();
-    return createBody(shapeSettings, settings, true);
-}
-
-JPH::BodyID PhysicsWorld::addMovingSphere(float radius, const BodySettings &settings)
-{
-    JPH::SphereShapeSettings shapeSettings(radius);
-    shapeSettings.SetEmbedded();
-    return createBody(shapeSettings, settings, false);
+    return createBody(shapeSettings, settings, isStatic);
 }
 
 // =============================================================================
