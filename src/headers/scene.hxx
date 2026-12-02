@@ -67,6 +67,7 @@ private:
 
     // Rendering shapes (all derived from Shape base class)
     std::vector<std::unique_ptr<Shape>>     m_shapes;
+    std::vector<bool>                       m_shapeIsStatic; // parallel to m_shapes, true if shape is static
 
     // Cached drawables
     mutable std::vector<struct Drawable>    m_cachedDrawables;

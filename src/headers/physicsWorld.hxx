@@ -20,6 +20,7 @@
 
 #include "../../math/headers/vec3.hxx"
 #include "../../math/headers/quaternion.hxx"
+#include "../../math/headers/transform.hxx"
 
 inline void TraceImpl(const char *inFMT, ...)
 {
@@ -161,6 +162,7 @@ struct BodySettings
     Quat     orientation{0, 0, 0, 1}; // x, y, z, w
     Vector3f linear_velocity{0, 0, 0};
     Vector3f angular_velocity{0, 0, 0};
+    float    mass{-1.0f};
     float    linear_damping{0.05f};   // Jolt's default; 0.5 feels like moving through syrup
     float    angular_damping{0.05f};
     float    friction{0.5f};
@@ -189,7 +191,8 @@ public:
 
     void update(float delta);
 
-    BodyTransform getBodyTransform(JPH::BodyID id) const;
+    Transform getBodyTransform(JPH::BodyID id) const;
+    JPH::BodyInterface *getBodyInterface() const { return m_body_interface; }
 
     // Bodies in creation order, so callers can match them with their shapes.
     const std::vector<JPH::BodyID> &getBodies() const { return m_bodies; }

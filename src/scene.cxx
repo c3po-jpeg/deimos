@@ -1,11 +1,9 @@
 #include "headers/scene.hxx"
 #include "headers/camera.hxx"
+#include "headers/physicsWorld.hxx"
 
 #include "../geometry/headers/shape.hxx"
 #include "../geometry/headers/cubesphere.hxx"
-#include "../physics/headers/physicsworld.hxx"
-#include "../physics/headers/rigidbody.hxx"
-#include "../physics/headers/collider.hxx"
 #include "../renderer/headers/core.hxx"
 #include "../renderer/headers/drawable.hxx"
 
@@ -44,18 +42,7 @@ void Scene::initializeLight()
 
 void Scene::addCubeSphere(float x, float y, float z, float radius, int subDivisions,const Material &material, float mass, bool isStatic)
 {
-    // Physics body
-    RigidBody sphereBody               = RigidBody(std::make_unique<SphereCollider>(radius));
-    sphereBody.transform.translation   = Vector3f(x, y, z);
-    if(isStatic){
-        sphereBody.makeStatic();
-    } else{
-        sphereBody.restitution = 0.5f;
-        sphereBody.friction    = 0.5f;
-        sphereBody.mass        = mass;
-    }
-
-    m_physicsWorld->addRigidBody(std::move(sphereBody));
+    m_physicsWorld->addSphere(radius, isStatic, BodySettings{.pos ={x, y, z}, .mass = mass});
 
     // Rendering sphere
     auto sphere = std::make_unique<CubeSphere>(m_core, radius, subDivisions);
@@ -63,6 +50,7 @@ void Scene::addCubeSphere(float x, float y, float z, float radius, int subDivisi
     sphere->setPosition({x, y, z});
     sphere->upload();
 
+    m_shapeIsStatic.push_back(isStatic);
     m_shapes.push_back(std::move(sphere));
     m_drawablesDirty = true;
 }
@@ -111,14 +99,13 @@ void Scene::syncRenderables()
     // Match each physics body with its corresponding shape by index
     // Shapes are added in the same order as their corresponding physics bodies (after floor)
     // Sync dynamic bodies with shapes
-    for (size_t bodyIdx = 0, shapeIdx = 0;
-        bodyIdx < m_physicsWorld->m_rigidBodies.size() && shapeIdx < m_shapes.size();
-        ++bodyIdx, ++shapeIdx)
+    for (size_t shapeIdx = 0; shapeIdx < m_shapes.size(); ++shapeIdx)
     {
-        const auto &body = m_physicsWorld->m_rigidBodies[bodyIdx];
-        if (!body->isStatic())  // Skip static plane
+        if (!m_shapeIsStatic[shapeIdx])  // Skip static plane
         {
-            m_shapes[shapeIdx]->setTransform(body->transform);
+            const auto &transform = m_physicsWorld->getBodyTransform(m_physicsWorld->getBodies()[shapeIdx]);
+            m_shapes[shapeIdx]->setPosition(transform.translation);
+            m_shapes[shapeIdx]->setRotation(transform.orientation);
         }
 
     }

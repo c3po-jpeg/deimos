@@ -98,6 +98,11 @@ JPH::BodyID PhysicsWorld::createBody(
         isStatic ? JPH::EMotionType::Static : JPH::EMotionType::Dynamic,
         isStatic ? Layers::NON_MOVING       : Layers::MOVING);
 
+    if (settings.mass > 0.0f)
+    {
+        bodySettings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
+        bodySettings.mMassPropertiesOverride.mMass = settings.mass;
+    }
     bodySettings.mFriction    = settings.friction;
     bodySettings.mRestitution = settings.restitution;
 
@@ -157,12 +162,13 @@ void PhysicsWorld::update(float delta)
     m_physics_system->Update(delta, 1, m_temp_allocator.get(), m_job_system.get());
 }
 
-BodyTransform PhysicsWorld::getBodyTransform(JPH::BodyID id) const
+Transform PhysicsWorld::getBodyTransform(JPH::BodyID id) const
 {
     const JPH::RVec3 p = m_body_interface->GetPosition(id);
     const JPH::Quat  q = m_body_interface->GetRotation(id);
 
-    return BodyTransform{
-        Vector3f(static_cast<float>(p.GetX()), static_cast<float>(p.GetY()), static_cast<float>(p.GetZ())),
-        Quat{q.GetX(), q.GetY(), q.GetZ(), q.GetW()}};
+    return Transform(
+        Vector3f(static_cast<float>(p.GetX()), static_cast<float>(p.GetY()), static_cast<float>(p.GetZ())), 
+        Quat{q.GetX(), q.GetY(), q.GetZ(), q.GetW()},
+        Vector3f(1.0f));
 }
