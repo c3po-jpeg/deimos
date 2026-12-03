@@ -53,10 +53,9 @@ public:
     PhysicsWorld &getPhysicsWorld() { return *m_physicsWorld; }
 
     // ---- Scene setup (called before run()) --------- -----
-    void addFloor(float width, float height = 10.0f);
+    void addBox(float x, float y,  float z, float width, float height, float depth,const Material &material, float mass = 1.0f, bool isStatic = false);
     void addCubeSphere(float x, float y, float z, float radius = 0.6f, int subDivisions = 3,const Material &material = Material::rubber({1.0f, 1.0f, 1.0f}), float mass = 1.0f, bool isStatic = false);
     void addIcoSphere(float x, float y, float z, float radius = 0.6f, int subDivisions = 3, const Material &material = Material::stone({1.0f, 0.2f, 0.1f}), float mass = 1.0f, bool isStatic = false);
-    void addBox(float x, float y, float z, float halfX = 0.5f, float halfY = 0.5f, float halfZ = 0.5f, float mass = 2.0f);
 
 private:
     Core &m_core;

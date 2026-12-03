@@ -163,9 +163,9 @@ struct BodySettings
     Vector3f linear_velocity{0, 0, 0};
     Vector3f angular_velocity{0, 0, 0};
     float    mass{-1.0f};
-    float    linear_damping{0.05f};   // Jolt's default; 0.5 feels like moving through syrup
-    float    angular_damping{0.05f};
-    float    friction{0.5f};
+    float    linear_damping{0.01f};   // Jolt's default;
+    float    angular_damping{0.01f};
+    float    friction{0.1f};
     float    restitution{0.5f};
 };
 

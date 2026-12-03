@@ -4,6 +4,7 @@
 
 #include "../geometry/headers/shape.hxx"
 #include "../geometry/headers/cubesphere.hxx"
+#include "../geometry/headers/cube.hxx"
 #include "../renderer/headers/core.hxx"
 #include "../renderer/headers/drawable.hxx"
 
@@ -20,9 +21,9 @@ Scene::~Scene() = default;
 void Scene::initializeCamera(int windowWidth, int windowHeight)
 {
     m_camera = std::make_unique<Camera>(
-        Vector3f(0.0f, 0.0f, 3.0f),    // position: 3 units back
-        -90.0f,                         // yaw: looking toward -Z
-        0.0f,                           // pitch: level
+        Vector3f(-3.0f, 10.0f, 15.0f),    // position: 3 units back
+        -60.0f,                         // yaw: looking toward -Z
+        -45.0f,                           // pitch: level
         Vector3f(0.0f, 1.0f, 0.0f),     // world up
         45.0f,
         static_cast<float>(windowWidth) / static_cast<float>(windowHeight));
@@ -44,7 +45,6 @@ void Scene::addCubeSphere(float x, float y, float z, float radius, int subDivisi
 {
     m_physicsWorld->addSphere(radius, isStatic, BodySettings{.pos ={x, y, z}, .mass = mass});
 
-    // Rendering sphere
     auto sphere = std::make_unique<CubeSphere>(m_core, radius, subDivisions);
     sphere->setMaterial(material);
     sphere->setPosition({x, y, z});
@@ -55,6 +55,20 @@ void Scene::addCubeSphere(float x, float y, float z, float radius, int subDivisi
     m_drawablesDirty = true;
 }
 
+void Scene::addBox(float x, float y, float z, float width, float height, float depth,const Material &material, float mass, bool isStatic)
+{
+    m_physicsWorld->addBox(width, height, depth, isStatic, BodySettings{.pos ={x, y, z}, .mass = mass});
+
+    auto box = std::make_unique<Cube>(m_core);
+    box->setMaterial(material);
+    box->setPosition({x, y, z});
+    box->setScale({width / 2.0f, height / 2.0f, depth / 2.0f});
+    box->upload();
+
+    m_shapeIsStatic.push_back(isStatic);
+    m_shapes.push_back(std::move(box));
+    m_drawablesDirty = true;
+}
 
 void Scene::update(float deltaTime, float aspect)
 {

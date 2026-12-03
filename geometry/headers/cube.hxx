@@ -7,7 +7,7 @@ class Cube : public Shape
 {
 public:
     explicit Cube(
-        Core &core, float size = 0.5f,
+        Core &core, float size = 1.0f,
         Vector3f color = {-1.0f, -1.0f, -1.0f});
 private:
     float     m_size;
