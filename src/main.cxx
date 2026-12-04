@@ -2,7 +2,7 @@
 #include "headers/application.hxx"
 #include "headers/scene.hxx"
 
-int main(int argc, char *argv[])
+int main(void /* int argc, char *argv[] */)
 {
     try
     {
@@ -55,7 +55,7 @@ int main(int argc, char *argv[])
                         x, y, z,
                         0.5f, 10,
                         Material::rubber({1.0f, 1.0f, 1.0f}),
-                        3.0f, false);
+                        3.0f);
                 }
             }
         }

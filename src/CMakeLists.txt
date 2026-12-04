@@ -16,6 +16,7 @@ target_link_libraries(deimos
         deimos_geometry
         Jolt::Jolt
         imgui            
+        fastgltf::fastgltf
 )
 
 target_include_directories(deimos

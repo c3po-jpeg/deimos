@@ -21,10 +21,10 @@ Scene::~Scene() = default;
 void Scene::initializeCamera(int windowWidth, int windowHeight)
 {
     m_camera = std::make_unique<Camera>(
-        Vector3f(-3.0f, 10.0f, 15.0f),    // position: 3 units back
-        -60.0f,                         // yaw: looking toward -Z
-        -45.0f,                           // pitch: level
-        Vector3f(0.0f, 1.0f, 0.0f),     // world up
+        Vector3f(-6.0f, 15.0f, 15.0f),   
+        -60.0f,                         
+        -45.0f,                          
+        Vector3f(0.0f, 1.0f, 0.0f),     
         45.0f,
         static_cast<float>(windowWidth) / static_cast<float>(windowHeight));
 }
