@@ -1,6 +1,6 @@
 # ---------------------------------------------------------------------------
-# math/CMakeLists.txt
-# Builds your custom math library as a static library target: deimos_math
+# animation/CMakeLists.txt
+# Builds your custom animation library as a static library target: deimos_animation
 # ---------------------------------------------------------------------------
 
 # Glob is convenient here because you control this directory and will re-run
