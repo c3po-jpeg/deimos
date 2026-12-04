@@ -70,10 +70,6 @@ PhysicsWorld::~PhysicsWorld()
     JPH::Factory::sInstance = nullptr;
 }
 
-// =============================================================================
-// Body creation
-// =============================================================================
-
 JPH::BodyID PhysicsWorld::createBody(
     const JPH::ShapeSettings &shapeSettings,
     const BodySettings &settings,
@@ -142,10 +138,6 @@ JPH::BodyID PhysicsWorld::addSphere(float radius, bool isStatic, const BodySetti
     return createBody(shapeSettings, settings, isStatic);
 }
 
-// =============================================================================
-// Simulation
-// =============================================================================
-
 void PhysicsWorld::update(float delta)
 {
     // Jolt wants the broadphase optimized after sbodies are added in bulk.
@@ -169,7 +161,10 @@ Transform PhysicsWorld::getBodyTransform(JPH::BodyID id) const
     const JPH::Quat q = m_body_interface->GetRotation(id);
 
     return Transform(
-        Vector3f(static_cast<float>(p.GetX()), static_cast<float>(p.GetY()), static_cast<float>(p.GetZ())),
+        Vector3f(
+            static_cast<float>(p.GetX()), 
+            static_cast<float>(p.GetY()), 
+            static_cast<float>(p.GetZ())),
         Quat{q.GetX(), q.GetY(), q.GetZ(), q.GetW()},
         Vector3f(1.0f));
 }
