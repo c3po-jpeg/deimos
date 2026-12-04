@@ -41,7 +41,10 @@ void Scene::initializeLight()
     m_light.ambient   = {0.1f,  0.1f, 0.15f, 0.0f}; // cool ambient
 }
 
-void Scene::addCubeSphere(float x, float y, float z, float radius, int subDivisions,const Material &material, float mass, bool isStatic)
+void Scene::addCubeSphere(
+    float x, float y, float z, 
+    float radius, int subDivisions,
+    const Material &material, float mass, bool isStatic)
 {
     m_physicsWorld->addSphere(radius, isStatic, BodySettings{.pos ={x, y, z}, .mass = mass});
 
@@ -55,9 +58,14 @@ void Scene::addCubeSphere(float x, float y, float z, float radius, int subDivisi
     m_drawablesDirty = true;
 }
 
-void Scene::addBox(float x, float y, float z, float width, float height, float depth,const Material &material, float mass, bool isStatic)
+void Scene::addBox(
+    float x, float y, float z, 
+    float width, float height, float depth,
+    const Material &material, float mass, bool isStatic)
 {
-    m_physicsWorld->addBox(width, height, depth, isStatic, BodySettings{.pos ={x, y, z}, .mass = mass});
+    m_physicsWorld->addBox(
+        width, height, depth, 
+        isStatic, BodySettings{.pos ={x, y, z}, .mass = mass});
 
     auto box = std::make_unique<Cube>(m_core);
     box->setMaterial(material);
