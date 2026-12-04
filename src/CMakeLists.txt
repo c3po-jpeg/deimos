@@ -12,6 +12,7 @@ target_link_libraries(deimos
         Vulkan::Vulkan
         SDL3::SDL3
         deimos_math   
+        deimos_animation
         deimos_renderer
         deimos_geometry
         Jolt::Jolt

@@ -1,0 +1,6 @@
+#include "clip.hxx"
+#include "frame.hxx"
+#include "pose.hxx"
+#include "track.hxx"
+#include "skeleton.hxx"
+#include "transformTrack.hxx"
