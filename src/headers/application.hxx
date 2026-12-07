@@ -3,7 +3,6 @@
 
 #include <memory>
 #include <string>
-#include <vulkan/vulkan.h>
 
 struct SDL_Window;
 class Core;

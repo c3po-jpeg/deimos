@@ -1,10 +1,12 @@
 add_executable(deimos
     main.cxx
     scene.cxx
+    model.cxx
     application.cxx
     camera.cxx
     gui.cxx
     physicsWorld.cxx
+    entity.cxx
 )
 
 target_link_libraries(deimos
