@@ -32,8 +32,9 @@ public:
     ~Model() = default;
 
 private:
-    Mesh loadMesh(const fastgltf::Asset &asset, fastgltf::Mesh &mesh);
-    Material loadMaterial(const fastgltf::Asset &asset, fastgltf::Material &material);
+    Primitive loadPrimitive(const fastgltf::Asset &, fastgltf::Primitive &);
+    Mesh loadMesh(const fastgltf::Asset &, fastgltf::Mesh &);
+    Material loadMaterial(const fastgltf::Asset &, fastgltf::Material &);
 
     std::vector<Mesh> meshes;
 };

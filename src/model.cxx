@@ -42,4 +42,98 @@ Model::Model(std::filesystem::path &path)
     {
         std::cerr << "Failed to load glTF: " << fastgltf::getErrorMessage(asset.error()) << '\n';
     }
+
+    for (auto &mesh : asset.get().meshes)
+    {
+        meshes.push_back(loadMesh(asset.get(), mesh));
+    }
+
+    for (auto &material : asset.get().materials)
+    {
+        loadMaterial(asset.get(), material);
+    }
+}
+
+Primitive Model::loadPrimitive(const fastgltf::Asset &asset, fastgltf::Primitive &primitive)
+{
+    Primitive outPrimitive;
+    // position
+    {
+        auto positionAttrib = primitive.findAttribute("POSITION");
+        assert(positionAttrib != primitive.attributes.end());
+
+        auto &positionAccessor = asset.accessors[positionAttrib->accessorIndex];
+        if (!positionAccessor.bufferViewIndex.has_value())
+            throw std::runtime_error("Position accessor has no buffer view index.");
+        outPrimitive.vertices.resize(positionAccessor.count);
+        fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec3>(
+            asset, positionAccessor,
+            [&](fastgltf::math::fvec3 pos, std::size_t idx)
+            {
+                outPrimitive.vertices[idx] = Vertex3D{.pos = Vector3f{pos.x(), pos.y(), pos.z()}};
+            });
+    }
+    // normal
+    {
+        auto &normalAccessor = asset.accessors[primitive.findAttribute("NORMAL")->accessorIndex];
+        if (!normalAccessor.bufferViewIndex.has_value())
+            throw std::runtime_error("Normal accessor has no buffer view index.");
+        fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec3>(
+            asset, normalAccessor,
+            [&](fastgltf::math::fvec3 norm, std::size_t idx)
+            {
+                outPrimitive.vertices[idx].normal = Vector3f{norm.x(), norm.y(), norm.z()};
+            });
+    }
+    // uv
+    {
+        auto &uvAccessor = asset.accessors[primitive.findAttribute("TEXCOORD_0")->accessorIndex];
+        if (!uvAccessor.bufferViewIndex.has_value())
+            throw std::runtime_error("UV accessor has no buffer view index.");
+        fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec2>(
+            asset, uvAccessor,
+            [&](fastgltf::math::fvec2 uv, std::size_t idx)
+            {
+                outPrimitive.vertices[idx].uv = Vector2f{uv.x(), uv.y()};
+            });
+    }
+    // color
+    {
+        auto &colorAccessor = asset.accessors[primitive.findAttribute("COLOR_0")->accessorIndex];
+        if (!colorAccessor.bufferViewIndex.has_value())
+            throw std::runtime_error("Color accessor has no buffer view index.");
+        fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec4>(
+            asset, colorAccessor,
+            [&](fastgltf::math::fvec4 col, std::size_t idx)
+            {
+                outPrimitive.vertices[idx].col = Vector3f{col.x(), col.y(), col.z()};
+            });
+    }
+    // index
+    {
+        auto &indexAccessor = asset.accessors[primitive.indicesAccessor.value()];
+        if (!indexAccessor.bufferViewIndex.has_value())
+            throw std::runtime_error("Index accessor has no buffer view index.");
+        outPrimitive.indices.resize(indexAccessor.count);
+        fastgltf::iterateAccessorWithIndex<std::uint32_t>(
+            asset, indexAccessor,
+            [&](std::uint32_t idxValue, std::size_t idx)
+            {
+                outPrimitive.indices[idx] = idxValue;
+            });
+    }
+
+    return outPrimitive;
+}
+
+Mesh Model::loadMesh(const fastgltf::Asset &asset, fastgltf::Mesh &mesh)
+{
+    std::vector<Primitive> outPrimitives;
+
+    for (auto &primitive : mesh.primitives)
+    {
+        outPrimitives.push_back(loadPrimitive(asset, primitive));
+    }
+
+    return Mesh(outPrimitives);
 }
