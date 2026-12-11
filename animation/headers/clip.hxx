@@ -4,6 +4,8 @@
 #include <vector>
 #include <string>
 
+#include "transformTrack.hxx"
+
 class Clip
 {
 public:
@@ -26,15 +28,15 @@ public:
 
     void resize(size_t newSize);
 
-    class TransformTrack &getTrack(size_t index);
-    std::vector<class TransformTrack> &getTracks();
+    TransformTrack &getTrack(size_t index);
+    std::vector<TransformTrack> &getTracks();
 
 private:
     std::string name;
     float startTime;
     float endTime;
     bool looping;
-    std::vector<class TransformTrack> tracks;
+    std::vector<TransformTrack> tracks;
 
     float adjustTimeToFitRange(float time);
 };

@@ -1,5 +1,6 @@
 add_executable(deimos
     main.cxx
+    animation.cxx
     scene.cxx
     model.cxx
     application.cxx

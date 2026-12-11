@@ -1,14 +1,16 @@
 #ifndef MESH_HXX
 #define MESH_HXX
 
-#include "../../renderer/headers/vertex.hxx"
 #include "../../renderer/headers/material.hxx"
+#include "../../renderer/headers/vertex.hxx"
+
+#include "../../animation/headers/clip.hxx"
 
 #include "../../external/fastgltf/include/fastgltf/core.hpp"
-#include "../../external/fastgltf/include/fastgltf/types.hpp"
 #include "../../external/fastgltf/include/fastgltf/tools.hpp"
+#include "../../external/fastgltf/include/fastgltf/types.hpp"
 
-struct Primitive
+struct MeshData
 {
     std::vector<Vertex3D> vertices;
     std::vector<uint32_t> indices;
@@ -17,13 +19,12 @@ struct Primitive
 class Mesh
 {
 public:
-    Mesh(const std::vector<Primitive> &primitives)
-        : data(primitives) {}
+    Mesh(const MeshData &d) : data(d) {}
 
     ~Mesh() = default;
 
 private:
-    std::vector<Primitive> data;
+    MeshData data;
 };
 class Model
 {
@@ -32,11 +33,12 @@ public:
     ~Model() = default;
 
 private:
-    Primitive loadPrimitive(const fastgltf::Asset &, fastgltf::Primitive &);
-    Mesh loadMesh(const fastgltf::Asset &, fastgltf::Mesh &);
-    Material loadMaterial(const fastgltf::Asset &, fastgltf::Material &);
+    Mesh loadMesh(const fastgltf::Asset &, fastgltf::Primitive &);
+    Material loadMaterial(fastgltf::Material &);
 
-    std::vector<Mesh> meshes;
+    std::vector<Mesh> m_meshes;
+    std::vector<Material> m_materials;
+    std::vector<Clip> m_animationClips;
 };
 
 #endif
