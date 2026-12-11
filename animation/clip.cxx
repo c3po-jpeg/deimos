@@ -70,13 +70,13 @@ void Clip::ReCalculateDuartion()
         float mStartTime = this->tracks[i].getStartTime();
         float mEndTime = this->tracks[i].getEndTime();
 
-        if (startTime < this->startTime || !startSet)
+        if (mStartTime < this->startTime || !startSet)
         {
             this->startTime = mStartTime;
             startSet = true;
         }
 
-        if (endTime > this->endTime || !endSet)
+        if (mEndTime > this->endTime || !endSet)
         {
             this->endTime = mEndTime;
             endSet = true;
@@ -94,7 +94,7 @@ std::vector<TransformTrack> &Clip::getTracks()
     return this->tracks;
 }
 
-std::string &Clip::GetName() { return this->name; }
+
 uint Clip::getIdAtIndex(uint index)
 {
     return (uint)this->tracks[index].getId();
@@ -105,13 +105,15 @@ void Clip::resize(size_t newSize)
     this->tracks.resize(newSize, TransformTrack());
 }
 
-uint Clip::size() { return (uint)this->tracks.size(); }
-float Clip::GetDuration() { return this->endTime - this->startTime; }
-float Clip::GetStartTime() { return this->startTime; }
-float Clip::GetEndTime() { return this->endTime; }
-bool Clip::GetLooping() { return this->looping; }
+uint         Clip::size() { return (uint)this->tracks.size(); }
+float        Clip::GetDuration() { return this->endTime - this->startTime; }
+float        Clip::GetStartTime() { return this->startTime; }
+float        Clip::GetEndTime() { return this->endTime; }
+bool         Clip::GetLooping() { return this->looping; }
 
-void Clip::SetName(const std::string &inNewName) { this->name = inNewName; }
+std::string &Clip::GetName() { return this->name; }
+void         Clip::SetName(const std::string &inNewName) { this->name = inNewName; }
+
 void Clip::setIdAtIndex(uint index, uint id)
 {
     return this->tracks[index].setId((size_t)id);

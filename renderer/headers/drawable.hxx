@@ -2,9 +2,9 @@
 #define DRAWABLE_HXX
 
 #include <vulkan/vulkan.h>
-#include "../../math/headers/mat4.hxx"
+
 #include "descriptors.hxx"
-#include "material.hxx"
+#include "../../math/headers/mat4.hxx"
 
 struct Drawable{
     VkBuffer           vertexBuffer;
