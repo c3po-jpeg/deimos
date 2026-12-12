@@ -2,38 +2,131 @@
 
 #include <iostream>
 
-Mesh::Mesh(Core &core, const MeshData &d, std::optional<MaterialHandle> mat)
-    : m_core(core), m_vb(core), m_ib(core)
+#include "../external/fastgltf/include/fastgltf/core.hpp"
+#include "../external/fastgltf/include/fastgltf/tools.hpp"
+#include "../external/fastgltf/include/fastgltf/types.hpp"
+
+namespace
 {
-    if (d.vertices.empty())
-        throw std::runtime_error("Mesh must have at least one vertex.");
-
-    m_nv = static_cast<uint32_t>(d.vertices.size());
-    m_ni = static_cast<uint32_t>(d.indices.size());
-    m_material = mat;
-
-    m_vb.create(
-        sizeof(Vertex3D) * m_nv,
-        VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-        VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-
-    m_vb.uploadDeviceLocal(d.vertices);
-
-    if (!d.indices.empty())
+    void generateNormals(MeshData &m)
     {
-        m_ib.create(
-            sizeof(uint32_t) * m_ni,
-            VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-            VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+        for (auto &v : m.vertices)
+            v.normal = Vector3f(0.0f, 0.0f, 0.0f);
 
-        m_ib.uploadDeviceLocal(d.indices);
+        for (size_t i = 0; i + 2 < m.indices.size(); i += 3)
+        {
+            Vertex3D &a = m.vertices[m.indices[i]];
+            Vertex3D &b = m.vertices[m.indices[i + 1]];
+            Vertex3D &c = m.vertices[m.indices[i + 2]];
+
+            // not normalised on purpose: bigger triangles weigh more
+            Vector3f n = cross(b.pos - a.pos, c.pos - a.pos);
+            a.normal = a.normal + n;
+            b.normal = b.normal + n;
+            c.normal = c.normal + n;
+        }
+
+        for (auto &v : m.vertices)
+        {
+            const bool zero = v.normal.x == 0.0f && v.normal.y == 0.0f && v.normal.z == 0.0f;
+            v.normal = zero ? Vector3f(0.0f, 1.0f, 0.0f) : v.normal.normalize();
+        }
+    }
+
+    MeshData readPrimitive(const fastgltf::Asset &asset, fastgltf::Primitive &prim)
+    {
+        MeshData out;
+
+        auto posIt = prim.findAttribute("POSITION");
+        if (posIt == prim.attributes.end())
+            throw std::runtime_error("gltf primitive has no POSITION attribute");
+
+        const auto &posAcc = asset.accessors[posIt->accessorIndex];
+        if (!posAcc.bufferViewIndex.has_value())
+            throw std::runtime_error("POSITION accessor has no buffer view");
+
+        out.vertices.assign(
+            posAcc.count,
+            Vertex3D{.pos = {0.0f, 0.0f, 0.0f}, .normal = {0.0f, 1.0f, 0.0f}, .uv = {0.0f, 0.0f}, .col = {1.0f, 1.0f, 1.0f}});
+
+        fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec3>(
+            asset, posAcc,
+            [&](fastgltf::math::fvec3 p, std::size_t i)
+            { out.vertices[i].pos = Vector3f{p.x(), p.y(), p.z()}; });
+
+        bool hasNormals = false;
+        if (auto it = prim.findAttribute("NORMAL"); it != prim.attributes.end())
+        {
+            const auto &acc = asset.accessors[it->accessorIndex];
+            if (acc.bufferViewIndex.has_value())
+            {
+                fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec3>(
+                    asset, acc,
+                    [&](fastgltf::math::fvec3 n, std::size_t i)
+                    { out.vertices[i].normal = Vector3f{n.x(), n.y(), n.z()}; });
+                hasNormals = true;
+            }
+        }
+
+        if (auto it = prim.findAttribute("TEXCOORD_0"); it != prim.attributes.end())
+        {
+            const auto &acc = asset.accessors[it->accessorIndex];
+            if (acc.bufferViewIndex.has_value())
+                fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec2>(
+                    asset, acc,
+                    [&](fastgltf::math::fvec2 uv, std::size_t i)
+                    { out.vertices[i].uv = Vector2f{uv.x(), uv.y()}; });
+        }
+
+        if (auto it = prim.findAttribute("COLOR_0"); it != prim.attributes.end())
+        {
+            const auto &acc = asset.accessors[it->accessorIndex];
+            if (acc.bufferViewIndex.has_value())
+            {
+                if (acc.type == fastgltf::AccessorType::Vec4)
+                    fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec4>(
+                        asset, acc,
+                        [&](fastgltf::math::fvec4 c, std::size_t i)
+                        { out.vertices[i].col = Vector3f{c.x(), c.y(), c.z()}; });
+                else
+                    fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec3>(
+                        asset, acc,
+                        [&](fastgltf::math::fvec3 c, std::size_t i)
+                        { out.vertices[i].col = Vector3f{c.x(), c.y(), c.z()}; });
+            }
+        }
+
+        if (prim.indicesAccessor.has_value())
+        {
+            const auto &acc = asset.accessors[*prim.indicesAccessor];
+            out.indices.resize(acc.count);
+            fastgltf::iterateAccessorWithIndex<std::uint32_t>(
+                asset, acc,
+                [&](std::uint32_t v, std::size_t i)
+                { out.indices[i] = v; });
+        }
+
+        if (!hasNormals && !out.indices.empty())
+            generateNormals(out);
+
+        return out;
+    }
+
+    Material readMaterial(const fastgltf::Material &material)
+    {
+        const auto &pbr = material.pbrData;
+        return Material{
+            .albedo = Vector3f(pbr.baseColorFactor.x(), pbr.baseColorFactor.y(), pbr.baseColorFactor.z()),
+            .roughness = pbr.roughnessFactor,
+            .metallic = pbr.metallicFactor,
+        };
     }
 }
 
 Model::Model(Core &core)
     : m_core(core) {}
 
-Model::Model(Core &core, const std::filesystem::path &path)
+Model::Model(Core &core, MaterialPool &pool, const std::filesystem::path &path)
     : m_core(core)
 {
     if (!std::filesystem::exists(path))
@@ -65,114 +158,35 @@ Model::Model(Core &core, const std::filesystem::path &path)
 
     auto gltfFile = fastgltf::MappedGltfFile::FromPath(path);
     if (!bool(gltfFile))
+        throw std::runtime_error(
+            "Failed to open glTF file: " + std::string(fastgltf::getErrorMessage(gltfFile.error())));
+
+    auto expected = parser.loadGltf(gltfFile.get(), path.parent_path(), gltfOptions);
+    if (expected.error() != fastgltf::Error::None)
+        throw std::runtime_error(
+            "Failed to load glTF: " + std::string(fastgltf::getErrorMessage(expected.error())));
+
+    fastgltf::Asset &asset = expected.get();
+
+    m_materials.reserve(asset.materials.size());
+    for (auto &gm : asset.materials)
+        m_materials.push_back(pool.create(readMaterial(gm).toUBO()));
+
+    for (auto &gm : asset.meshes)
     {
-        std::cerr << "Failed to open glTF file: " << fastgltf::getErrorMessage(gltfFile.error()) << '\n';
+        for (auto &prim : gm.primitives)
+        {
+            if (prim.type != fastgltf::PrimitiveType::Triangles)
+                continue; // lines / points are not supported yet
+
+            MaterialId mat = DEFAULT_MATERIAL;
+            if (prim.materialIndex.has_value() && *prim.materialIndex < m_materials.size())
+                mat = m_materials[*prim.materialIndex];
+
+            m_meshes.emplace_back(core, readPrimitive(asset, prim), mat);
+        }
     }
 
-    auto asset = parser.loadGltf(gltfFile.get(), path.parent_path(), gltfOptions);
-    if (asset.error() != fastgltf::Error::None)
-    {
-        std::cerr << "Failed to load glTF: " << fastgltf::getErrorMessage(asset.error()) << '\n';
-    }
-
-    for (auto &mesh : asset.get().meshes)
-    {
-
-        for (auto &primitive : mesh.primitives)
-            m_meshes.push_back(loadMesh(core, asset.get(), primitive));
-    }
-
-    for (auto &material : asset.get().materials)
-    {
-        Material mat = loadMaterial(material);
-        MaterialDescriptor descriptor = MaterialDescriptor(m_core);
-        descriptor.update(mat.toUBO());
-        m_materials.push_back(descriptor);
-    }
-}
-
-Mesh Model::loadMesh(Core &core, const fastgltf::Asset &asset, fastgltf::Primitive &primitive)
-{
-    MeshData outMeshData;
-    primitive.materialIndex;
-    // position
-    {
-        auto positionAttrib = primitive.findAttribute("POSITION");
-        assert(positionAttrib != primitive.attributes.end());
-
-        auto &positionAccessor = asset.accessors[positionAttrib->accessorIndex];
-        if (!positionAccessor.bufferViewIndex.has_value())
-            throw std::runtime_error("Position accessor has no buffer view index.");
-        outMeshData.vertices.resize(positionAccessor.count);
-        fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec3>(
-            asset, positionAccessor,
-            [&](fastgltf::math::fvec3 pos, std::size_t idx)
-            {
-                outMeshData.vertices[idx] =
-                    Vertex3D{.pos = Vector3f{pos.x(), pos.y(), pos.z()}};
-            });
-    }
-    // normal
-    {
-        auto &normalAccessor =
-            asset.accessors[primitive.findAttribute("NORMAL")->accessorIndex];
-        if (!normalAccessor.bufferViewIndex.has_value())
-            throw std::runtime_error("Normal accessor has no buffer view index.");
-        fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec3>(
-            asset, normalAccessor,
-            [&](fastgltf::math::fvec3 norm, std::size_t idx)
-            {
-                outMeshData.vertices[idx].normal =
-                    Vector3f{norm.x(), norm.y(), norm.z()};
-            });
-    }
-    // uv
-    {
-        auto &uvAccessor =
-            asset.accessors[primitive.findAttribute("TEXCOORD_0")->accessorIndex];
-        if (!uvAccessor.bufferViewIndex.has_value())
-            throw std::runtime_error("UV accessor has no buffer view index.");
-        fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec2>(
-            asset, uvAccessor, [&](fastgltf::math::fvec2 uv, std::size_t idx)
-            { outMeshData.vertices[idx].uv = Vector2f{uv.x(), uv.y()}; });
-    }
-    // color
-    {
-        auto &colorAccessor =
-            asset.accessors[primitive.findAttribute("COLOR_0")->accessorIndex];
-        if (!colorAccessor.bufferViewIndex.has_value())
-            throw std::runtime_error("Color accessor has no buffer view index.");
-        fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec4>(
-            asset, colorAccessor, [&](fastgltf::math::fvec4 col, std::size_t idx)
-            { outMeshData.vertices[idx].col = Vector3f{col.x(), col.y(), col.z()}; });
-    }
-    // index
-    {
-        auto &indexAccessor = asset.accessors[primitive.indicesAccessor.value()];
-        if (!indexAccessor.bufferViewIndex.has_value())
-            throw std::runtime_error("Index accessor has no buffer view index.");
-        outMeshData.indices.resize(indexAccessor.count);
-        fastgltf::iterateAccessorWithIndex<std::uint32_t>(
-            asset, indexAccessor, [&](std::uint32_t idxValue, std::size_t idx)
-            { outMeshData.indices[idx] = idxValue; });
-    }
-
-    return Mesh(core, outMeshData, primitive.materialIndex);
-}
-
-Material Model::loadMaterial(fastgltf::Material &material)
-{
-
-    auto pbrData = material.pbrData;
-    Vector3f albedo =
-        Vector3f(
-            pbrData.baseColorFactor.x(),
-            pbrData.baseColorFactor.y(),
-            pbrData.baseColorFactor.z());
-
-    return Material{
-        .albedo = albedo,
-        .roughness = pbrData.roughnessFactor,
-        .metallic = pbrData.metallicFactor,
-    };
+    if (m_meshes.empty())
+        std::cerr << "Warning: " << path.string() << " contains no triangle meshes.\n";
 }

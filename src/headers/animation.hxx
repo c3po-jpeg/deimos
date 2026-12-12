@@ -1,5 +1,5 @@
-#ifndef ANIMATION_HXX
-#define ANIMATION_HXX
+#ifndef ANIMATION_CONTROLLER_HXX
+#define ANIMATION_CONTROLLER_HXX
 
 class AnimationConroller
 {

@@ -3,10 +3,10 @@
 
 #include <vector>
 #include <memory>
-#include <cstdint>
 
 #include "../../renderer/headers/ubo.hxx"
 #include "../../renderer/headers/material.hxx"
+#include "entity.hxx"
 
 class  Camera;
 class  PhysicsWorld;
@@ -14,11 +14,6 @@ class  Core;
 class  Shape;
 struct RigidBody;
 
-/**
- * Scene -- manages game objects, physics, camera, and lighting.
- * 
- * Encapsulates all game logic and entities.
- */
 class Scene
 {
 public:
@@ -52,6 +47,8 @@ public:
     // ---- Physics --------------------------------------------------------
     PhysicsWorld &getPhysicsWorld() { return *m_physicsWorld; }
 
+    Entity spawn(class std::shared_ptr<class Model>, Vector3f pos);
+
     // ---- Scene setup (called before run()) --------- -----
     void addBox(float x, float y,  float z, float width, float height, float depth,const Material &material, float mass = 1.0f, bool isStatic = false);
     void addCubeSphere(float x, float y, float z, float radius = 0.6f, int subDivisions = 3,const Material &material = Material::rubber({1.0f, 1.0f, 1.0f}), float mass = 1.0f, bool isStatic = false);
@@ -64,13 +61,12 @@ private:
     std::unique_ptr<Camera>       m_camera;
     std::unique_ptr<PhysicsWorld> m_physicsWorld;
 
-    // Rendering shapes (all derived from Shape base class)
-    std::vector<std::unique_ptr<Shape>>     m_shapes;
-    std::vector<bool>                       m_shapeIsStatic; // parallel to m_shapes, true if shape is static
+    std::vector<Entity>    m_models;
+    //std::vector<bool>      m_shapeIsStatic; // parallel to m_shapes, true if shape is static
 
     // Cached drawables
-    mutable std::vector<struct Drawable>    m_cachedDrawables;
-    mutable bool                            m_drawablesDirty = true;
+    mutable std::vector<struct RenderJob> m_cachedDrawables;
+    mutable bool                          m_drawablesDirty = true;
 
     // Lighting
     LightUBO m_light;

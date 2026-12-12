@@ -18,9 +18,10 @@ struct Entity
     void rotate(Quat rotation);
     void scale(Vector3f scaling);
 
-    std::shared_ptr<class Model> model;
-    Transform transform;
-    std::optional<BodyHandle> body;
+    std::shared_ptr<class Model> model = nullptr;
+    Transform                    transform{};
+    std::optional<BodyHandle>    body = std::nullopt;
+    bool                         isStatic = false;
 
     void collect(std::vector<RenderJob> &out) const;
 };

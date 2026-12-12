@@ -2,6 +2,7 @@ add_executable(deimos
     main.cxx
     animation.cxx
     scene.cxx
+    mesh.cxx
     model.cxx
     application.cxx
     camera.cxx
@@ -17,7 +18,6 @@ target_link_libraries(deimos
         deimos_math   
         deimos_animation
         deimos_renderer
-        deimos_geometry
         Jolt::Jolt
         imgui            
         fastgltf::fastgltf

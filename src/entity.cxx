@@ -18,24 +18,22 @@ void Entity::scale(Vector3f scaling)
 
 void Entity::collect(std::vector<RenderJob> &out) const
 {
-    Mat4x4 mat = transform.toMat4x4();
+    if (!model)
+        return;
 
-    if (model)
+    const Mat4x4 world = transform.toMat4x4();
+
+    for (const Mesh &mesh : model->getMeshes())
     {
-        for (auto &mesh : model->getMeshes())
-        {
-            VkBuffer vb = mesh.vertexBuffer();
-            VkBuffer ib = mesh.indexBuffer();
-            uint32_t vc = mesh.vertexCount();
-            uint32_t ic = mesh.indexCount();
+        VkBuffer vb = mesh.vertexBuffer();
+        VkBuffer ib = mesh.indexBuffer();
+        uint32_t vc = mesh.vertexCount();
+        uint32_t ic = mesh.indexCount();
+        MaterialId material = mesh.material();
 
-            if (mesh.getMaterailHandle().has_value())
-            {
-                RenderJob(
-                    vb, ib,
-                    vc, ic,
-                    mat, &std::make_optional(model->getMaterials()[mesh.getMaterailHandle().value()]));
-            }
-        }
+        RenderJob(
+            vb, ib,
+            vc, ic,
+            world, material);
     }
 }

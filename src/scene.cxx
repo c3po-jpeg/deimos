@@ -135,7 +135,7 @@ void Scene::syncRenderables()
     m_drawablesDirty = true;
 }
 
-const std::vector<Drawable> &Scene::getDrawables() const
+const std::vector<RenderJob> &Scene::getDrawables() const
 {
     if (m_drawablesDirty)
     {
