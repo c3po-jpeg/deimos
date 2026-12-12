@@ -1,19 +1,27 @@
 #ifndef ENTITY_HXX
 #define ENTITY_HXX
 
-#include "../../math/headers/transform.hxx"
+#include <memory>
+#include <vector>
+#include <optional>
 
-class Entity
+#include "../../math/headers/transform.hxx"
+#include "../../renderer/headers/drawable.hxx"
+
+typedef size_t BodyHandle;
+
+struct Entity
 {
-public:
     Entity() = default;
 
     void translate(Vector3f translation);
     void rotate(Quat rotation);
     void scale(Vector3f scaling);
 
-    class Shape *shape = nullptr;
+    std::shared_ptr<class Model> model;
     Transform transform;
+    std::optional<BodyHandle> body;
 
+    void collect(std::vector<RenderJob> &out) const;
 };
 #endif

@@ -3,7 +3,7 @@
 Shape::Shape(Core &core, Vector2f position)
     : m_core(core),
       m_vertexBuffer(core),
-      m_indexBuffer(core) ,
+      m_indexBuffer(core),
       m_materialDescriptor(core)
 {
     m_model = Transform();
@@ -35,16 +35,15 @@ void Shape::upload()
     }
 }
 
-Drawable Shape::getDrawData()
+RenderJob Shape::getDrawData()
 {
-    return Drawable{
-        .vertexBuffer     = m_vertexBuffer.get(),
-        .indexBuffer      = m_indexBuffer.get(),   // VK_NULL_HANDLE if none
-        .vertexCount      = static_cast<uint32_t>(m_vertices.size()),
-        .indexCount       = static_cast<uint32_t>(m_indices.size()),
-        .model            = getModel(),
-        .material         = m_materialDescriptor,
-    };
+    return RenderJob(
+        m_vertexBuffer.get(),
+        m_indexBuffer.get(),   // VK_NULL_HANDLE if none
+        static_cast<uint32_t>(m_vertices.size()),
+        static_cast<uint32_t>(m_indices.size()),
+        getModel(),  m_materialDescriptor
+    );
 }
 
 void Shape::setPosition(Vector3f translation)

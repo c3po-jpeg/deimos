@@ -46,7 +46,7 @@ public:
      */
     //void draw(VkCommandBuffer cmd, VkPipelineLayout layout) const;
 
-    Drawable getDrawData();
+    RenderJob getDrawData();
 
     // ---- Transform ----------------------------------------------------------
     void setPosition(Vector3f translation);

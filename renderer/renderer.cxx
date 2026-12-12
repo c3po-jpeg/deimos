@@ -2,7 +2,8 @@
 #include "headers/core.hxx"
 #include "headers/pipeline.hxx"
 #include "headers/drawable.hxx"
-#include "headers/descriptors.hxx"
+#include "headers/materialpool.hxx"
+#include "headers/global_descriptor.hxx"
 #include "headers/ubo.hxx"
 
 #include <cstddef>
@@ -12,6 +13,7 @@
 Renderer::Renderer(RendererConfig &config)
     : m_core(config.core),
       m_globalDescriptor(config.globalDescriptor),
+      m_materialPool(config.materialPool),
       m_renderPass(config.renderPass)
 
 {
@@ -127,9 +129,9 @@ void Renderer::bindGlobalDescriptors(const CameraUBO &camera, const LightUBO &li
         0, nullptr);
 }
 
-void Renderer::bindMaterial(MaterialDescriptor &materialDescriptor, VkPipelineLayout layout)
+void Renderer::bindMaterial(const MaterialId matId, VkPipelineLayout layout)
 {
-    VkDescriptorSet matSet = materialDescriptor.getSet();
+    VkDescriptorSet matSet = m_materialPool.getSet(matId);
     vkCmdBindDescriptorSets(
         m_commandBuffers[m_currentFrame],
         VK_PIPELINE_BIND_POINT_GRAPHICS,
@@ -138,7 +140,7 @@ void Renderer::bindMaterial(MaterialDescriptor &materialDescriptor, VkPipelineLa
         0, nullptr);
 }
 
-void Renderer::draw(const Drawable &drawable, const Pipeline &pipeline)
+void Renderer::draw(const RenderJob &drawable, const Pipeline &pipeline)
 {
     VkCommandBuffer cmd = m_commandBuffers[m_currentFrame];
     vkCmdPushConstants(

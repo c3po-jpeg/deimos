@@ -1,11 +1,9 @@
-# ---------------------------------------------------------------------------
-# renderer/CMakeLists.txt
-# ---------------------------------------------------------------------------
 
 add_library(deimos_renderer STATIC
     buffer.cxx
     core.cxx
-    descriptors.cxx
+    global_descriptor.cxx
+    materialpool.cxx
     pipeline.cxx
     renderer.cxx
     renderpass.cxx

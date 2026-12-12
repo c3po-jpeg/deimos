@@ -13,7 +13,8 @@
 #include "../external/imgui/imgui_impl_vulkan.h"
 
 #include "../renderer/headers/core.hxx"
-#include "../renderer/headers/descriptors.hxx"
+#include "../renderer/headers/global_descriptor.hxx"
+#include "../renderer/headers/materialpool.hxx"
 #include "../renderer/headers/drawable.hxx"
 #include "../renderer/headers/pipeline.hxx"
 #include "../renderer/headers/renderer.hxx"
@@ -91,7 +92,7 @@ void Application::initializeVulkan()
     auto attribDescs = Vertex3D::getAttributeDescriptions();
 
     m_globalDescriptor = std::make_unique<GlobalDescriptor>(*m_core, MAX_FRAMES_IN_FLIGHT, *m_shadowMap);
-    MaterialDescriptor::createLayout(m_core->getDevice());
+    m_materialPool = std::make_unique<MaterialPool>(*m_core);
     std::cout << "material descriptor created" << std::endl;
 
     PipelineConfig pipelineConfig{
@@ -101,7 +102,7 @@ void Application::initializeVulkan()
         .vertShader = &vertShader,
         .fragShader = &fragShader,
         .globalDescLayout = m_globalDescriptor->getLayout(),
-        .materialDescLayout = MaterialDescriptor::getLayout(),
+        .materialDescLayout = m_materialPool->getLayout(),
         .bindingDescriptions = {Vertex3D::getBindingDescription()},
         .attributeDescriptions = {attribDescs.begin(), attribDescs.end()},
         .pushConstantRanges = {pushRange},
@@ -123,8 +124,7 @@ void Application::initializeVulkan()
         .swapChainImageViews = m_swapchain->getImageViews(),
         .depthImageView = m_swapchain->getDepthView(),
         .globalDescriptor = *m_globalDescriptor,
-        //.materialDescriptor  = *m_materialDescriptor
-    };
+        .materialPool = *m_materialPool};
     m_renderer = std::make_unique<Renderer>(rendererConfig);
 }
 
@@ -153,14 +153,11 @@ void Application::shutdownVulkan()
 {
     // Destroy command buffers FIRST (they reference other resources)
     m_renderer.reset();
-    if (m_core)
-    {
-        MaterialDescriptor::destroyLayout(m_core->getDevice());
-    }
     // Then destroy the resources they were referencing
     m_pipeline.reset();
     m_wireframePipeline.reset();
     m_globalDescriptor.reset();
+    m_materialPool.reset();
 
     m_shadowMap.reset();
     m_renderPass.reset();
@@ -388,7 +385,7 @@ void Application::recreateSwapchain()
         .vertShader = &vertShader,
         .fragShader = &fragShader,
         .globalDescLayout = m_globalDescriptor->getLayout(),
-        .materialDescLayout = MaterialDescriptor::getLayout(),
+        .materialDescLayout = m_materialPool->getLayout(),
         .bindingDescriptions = {Vertex3D::getBindingDescription()},
         .attributeDescriptions = {attribDescs.begin(), attribDescs.end()},
         .pushConstantRanges = {pushRange},
@@ -410,8 +407,8 @@ void Application::recreateSwapchain()
         .swapChainImageViews = m_swapchain->getImageViews(),
         .depthImageView = m_swapchain->getDepthView(),
         .globalDescriptor = *m_globalDescriptor,
-        //.materialDescriptor  = *m_materialDescriptor
-    };
+        .materialPool = *m_materialPool};
+        
     m_renderer = std::make_unique<Renderer>(rendererConfig);
 
     std::cout << "Swapchain recreated for new size: " << m_width << "x" << m_height << std::endl;

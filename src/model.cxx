@@ -2,7 +2,39 @@
 
 #include <iostream>
 
-Model::Model(std::filesystem::path &path)
+Mesh::Mesh(Core &core, const MeshData &d, std::optional<MaterialHandle> mat)
+    : m_core(core), m_vb(core), m_ib(core)
+{
+    if (d.vertices.empty())
+        throw std::runtime_error("Mesh must have at least one vertex.");
+
+    m_nv = static_cast<uint32_t>(d.vertices.size());
+    m_ni = static_cast<uint32_t>(d.indices.size());
+    m_material = mat;
+
+    m_vb.create(
+        sizeof(Vertex3D) * m_nv,
+        VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+        VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+
+    m_vb.uploadDeviceLocal(d.vertices);
+
+    if (!d.indices.empty())
+    {
+        m_ib.create(
+            sizeof(uint32_t) * m_ni,
+            VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+            VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+
+        m_ib.uploadDeviceLocal(d.indices);
+    }
+}
+
+Model::Model(Core &core)
+    : m_core(core) {}
+
+Model::Model(Core &core, const std::filesystem::path &path)
+    : m_core(core)
 {
     if (!std::filesystem::exists(path))
     {
@@ -47,16 +79,19 @@ Model::Model(std::filesystem::path &path)
     {
 
         for (auto &primitive : mesh.primitives)
-            m_meshes.push_back(loadMesh(asset.get(), primitive));
+            m_meshes.push_back(loadMesh(core, asset.get(), primitive));
     }
 
     for (auto &material : asset.get().materials)
     {
-        m_materials.push_back(loadMaterial(material));
+        Material mat = loadMaterial(material);
+        MaterialDescriptor descriptor = MaterialDescriptor(m_core);
+        descriptor.update(mat.toUBO());
+        m_materials.push_back(descriptor);
     }
 }
 
-Mesh Model::loadMesh(const fastgltf::Asset &asset, fastgltf::Primitive &primitive)
+Mesh Model::loadMesh(Core &core, const fastgltf::Asset &asset, fastgltf::Primitive &primitive)
 {
     MeshData outMeshData;
     primitive.materialIndex;
@@ -122,7 +157,7 @@ Mesh Model::loadMesh(const fastgltf::Asset &asset, fastgltf::Primitive &primitiv
             { outMeshData.indices[idx] = idxValue; });
     }
 
-    return Mesh(outMeshData);
+    return Mesh(core, outMeshData, primitive.materialIndex);
 }
 
 Material Model::loadMaterial(fastgltf::Material &material)

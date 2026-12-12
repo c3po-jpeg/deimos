@@ -45,7 +45,7 @@ public:
     // call beginRenderpass() then draw objects using shadow pass pipeline then finish with endRenderpass 
     // pass current renderer command buffer
     void beginRenderpass(VkCommandBuffer cmd);
-    void drawShadow(VkCommandBuffer cmd, const struct Drawable &drawable, const Mat4x4 &lightSpaceMatrix);
+    void drawShadow(VkCommandBuffer cmd, const struct RenderJob &drawable, const Mat4x4 &lightSpaceMatrix);
     void endRenderpass(VkCommandBuffer cmd);
 
 private:

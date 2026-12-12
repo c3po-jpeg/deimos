@@ -37,12 +37,12 @@ public:
 
 private:
 
-    Core                   &m_core;
-    uint32_t                m_framesInFlight;
-    const ShadowMap        &m_shadowMap;
+    Core                        &m_core;
+    uint32_t                     m_framesInFlight;
+    const ShadowMap             &m_shadowMap;
 
-    VkDescriptorSetLayout   m_layout = VK_NULL_HANDLE;
-    VkDescriptorPool        m_pool   = VK_NULL_HANDLE;
+    VkDescriptorSetLayout        m_layout = VK_NULL_HANDLE;
+    VkDescriptorPool             m_pool   = VK_NULL_HANDLE;
     std::vector<VkDescriptorSet> m_sets;       // one per frame
     // Two buffers per frame -- one for camera, one for light
     std::vector<Buffer>          m_cameraBuffers;
@@ -52,36 +52,5 @@ private:
     void createPool();
     void createSetsAndBuffers();
 };
-// material doesn't change per frame, so we only need one buffer and one set
-// might change this later if i support animations or editable materials
-class MaterialDescriptor
-{
-public:
-    MaterialDescriptor(Core &core);
 
-    MaterialDescriptor(const MaterialDescriptor &)            = delete;
-    MaterialDescriptor &operator=(const MaterialDescriptor &) = delete;
-    MaterialDescriptor(MaterialDescriptor &&)                 = delete;
-    MaterialDescriptor &operator=(MaterialDescriptor &&)      = delete;
-
-    ~MaterialDescriptor();
-
-    static void createLayout(VkDevice device);
-    static VkDescriptorSetLayout getLayout()  { return s_layout; }
-    static void destroyLayout(VkDevice device) { if (s_layout != VK_NULL_HANDLE) vkDestroyDescriptorSetLayout(device, s_layout, nullptr); }
-
-    VkDescriptorSet getSet() const { return m_set; }
-
-    void update(const MaterialUBO &material);
-private:
-    Core                        &m_core;
-
-    static VkDescriptorSetLayout s_layout;
-    VkDescriptorPool             m_pool   = VK_NULL_HANDLE;
-    VkDescriptorSet              m_set    = VK_NULL_HANDLE;
-    Buffer                       m_materialBuffer;
-
-    void createPool();
-    void createSetAndBuffer();
-};
 #endif

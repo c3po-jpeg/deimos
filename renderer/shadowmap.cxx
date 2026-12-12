@@ -206,7 +206,7 @@ Mat4x4 ShadowMap::computeLightSpaceMatrix(
     const Mat4x4 lightProj = orthogonal(
         -sceneRadius,  sceneRadius,   // left, right
         -sceneRadius,  sceneRadius,   // bottom, top
-        -sceneRadius,       sceneRadius * 2.0f); // near, far (near is negative to extend behind camera)
+        -sceneRadius,  sceneRadius * 2.0f); // near, far (near is negative to extend behind camera)
 
     // Vulkan Y-flip (same correction as the camera)
     Mat4x4 proj = lightProj;
@@ -248,7 +248,7 @@ void ShadowMap::beginRenderpass(VkCommandBuffer cmd)
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_pipeline->getHandle());
 }
 
-void ShadowMap::drawShadow(VkCommandBuffer cmd, const Drawable &drawable, const Mat4x4 &lightSpaceMatrix)
+void ShadowMap::drawShadow(VkCommandBuffer cmd, const RenderJob &drawable, const Mat4x4 &lightSpaceMatrix)
 {
     ShadowMapPushConstants pushConstants; 
     pushConstants.model            = drawable.model;

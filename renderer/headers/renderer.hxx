@@ -9,7 +9,7 @@ class Core;
 class Pipeline;
 class Shape;
 class GlobalDescriptor;
-class MaterialDescriptor;
+class MaterialPool;
 
 const int MAX_FRAMES_IN_FLIGHT = 2;
 
@@ -20,8 +20,8 @@ struct RendererConfig
     VkExtent2D                      swapChainExtent;
     const std::vector<VkImageView> &swapChainImageViews;
     VkImageView                     depthImageView;
-    GlobalDescriptor                &globalDescriptor;  // for per-frame UBO update + bind
-    //MaterialDescriptor              &materialDescriptor;  // for per-frame UBO update + bind
+    GlobalDescriptor               &globalDescriptor;  // for per-frame UBO update + bind
+    MaterialPool                   &materialPool;  
 
 };
 
@@ -30,7 +30,7 @@ class Renderer
 private:
     Core                        &m_core;
     GlobalDescriptor            &m_globalDescriptor;  // for per-frame UBO update + bind
-    //MaterialDescriptor          &m_materialDescriptor;  // for per-frame UBO update + bind
+    MaterialPool                &m_materialPool; 
     VkRenderPass                 m_renderPass    = VK_NULL_HANDLE;
     uint32_t                     m_currentFrame  = 0;
     VkCommandPool                m_commandPool   = VK_NULL_HANDLE;
@@ -87,10 +87,10 @@ public:
      * Call once per shape, immediately before drawShape().
      * Only writes to the material buffer -- camera and light are untouched.
      */
-    void bindMaterial(class MaterialDescriptor &material, VkPipelineLayout layout);
+    void bindMaterial(const uint32_t matId, VkPipelineLayout layout);
 
     // Records draw commands for a shape (binds VBO, pushes constants, draws).
-    void draw(const struct Drawable &drawable, const Pipeline &pipeline);
+    void draw(const struct RenderJob &drawable, const Pipeline &pipeline);
 
     void endRenderPass();
 
