@@ -87,7 +87,7 @@ void Application::initializeVulkan()
     VkPushConstantRange pushRange{};
     pushRange.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
     pushRange.offset = 0;
-    pushRange.size = sizeof(Mat4x4);
+    pushRange.size = sizeof(deimos::Mat4x4);
 
     auto attribDescs = Vertex3D::getAttributeDescriptions();
 
@@ -293,7 +293,7 @@ void Application::renderFrame(Scene &scene)
 
     // Compute light space matrix
     auto light = scene.getLight();
-    light.lightSpaceMatrix = m_shadowMap->computeLightSpaceMatrix(Vector3f(light.direction.x, light.direction.y, light.direction.z));
+    light.lightSpaceMatrix = m_shadowMap->computeLightSpaceMatrix(deimos::Vec3f(light.direction.x, light.direction.y, light.direction.z));
 
     uint32_t frameIndex = m_renderer->getFrame(m_swapchain->getHandle(), m_swapchain->getExtent());
 
@@ -372,7 +372,7 @@ void Application::recreateSwapchain()
     VkPushConstantRange pushRange{};
     pushRange.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
     pushRange.offset = 0;
-    pushRange.size = sizeof(Mat4x4);
+    pushRange.size = sizeof(deimos::Mat4x4);
 
     auto attribDescs = Vertex3D::getAttributeDescriptions();
 

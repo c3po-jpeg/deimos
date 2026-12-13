@@ -9,8 +9,8 @@
 #include <array>
 
 struct ShadowMapPushConstants{
-    Mat4x4 model;
-    Mat4x4 lightSpaceMatrix;
+    deimos::Mat4x4 model;
+    deimos::Mat4x4 lightSpaceMatrix;
 };
 
 ShadowMap::ShadowMap(Core &core, uint32_t resolution)
@@ -184,32 +184,32 @@ void ShadowMap::createSampler()
         throw std::runtime_error("ShadowMap: vkCreateSampler failed!");
 }
 
-Mat4x4 ShadowMap::computeLightSpaceMatrix(
-    Vector3f lightDir,
-    Vector3f sceneCenter,
+deimos::Mat4x4 ShadowMap::computeLightSpaceMatrix(
+    deimos::Vec3f lightDir,
+    deimos::Vec3f sceneCenter,
     float    sceneRadius) const
 {
     // Place the light source far enough back along its direction that the
     // entire scene sphere fits between the near and far planes.
-    const Vector3f lightPos = sceneCenter - lightDir.normalize() * sceneRadius;
+    const deimos::Vec3f lightPos = sceneCenter - lightDir.normalize() * sceneRadius;
 
     // lookAt: light looks toward the scene centre from lightPos.
     // Choose up = world Y unless light direction is nearly vertical,
     // in which case use world Z to avoid degenerate cross product.
-    const Vector3f up = (std::abs(lightDir.normalize().y) < 0.99f) ? Vector3f(0.0f, 1.0f, 0.0f) : Vector3f(0.0f, 0.0f, 1.0f);
+    const deimos::Vec3f up = (std::abs(lightDir.normalize().y) < 0.99f) ? deimos::Vec3f(0.0f, 1.0f, 0.0f) : deimos::Vec3f(0.0f, 0.0f, 1.0f);
 
-    const Mat4x4 lightView = look_at(lightPos, sceneCenter, up);
+    const deimos::Mat4x4 lightView = deimos::look_at(lightPos, sceneCenter, up);
 
     // Orthographic projection -- all rays are parallel for a directional light.
     // The frustum is a box centred on sceneCenter with half-size = sceneRadius.
     // near is negative to include objects behind the light camera for proper shadow coverage
-    const Mat4x4 lightProj = orthogonal(
+    const deimos::Mat4x4 lightProj = deimos::orthogonal(
         -sceneRadius,  sceneRadius,   // left, right
         -sceneRadius,  sceneRadius,   // bottom, top
         -sceneRadius,  sceneRadius * 2.0f); // near, far (near is negative to extend behind camera)
 
     // Vulkan Y-flip (same correction as the camera)
-    Mat4x4 proj = lightProj;
+    deimos::Mat4x4 proj = lightProj;
     proj.yy *= -1.0f;
     //vulkan expects a column major mat hence the transpose()
     return (proj * lightView).transpose();
@@ -248,7 +248,7 @@ void ShadowMap::beginRenderpass(VkCommandBuffer cmd)
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_pipeline->getHandle());
 }
 
-void ShadowMap::drawShadow(VkCommandBuffer cmd, const RenderJob &drawable, const Mat4x4 &lightSpaceMatrix)
+void ShadowMap::drawShadow(VkCommandBuffer cmd, const RenderJob &drawable, const deimos::Mat4x4 &lightSpaceMatrix)
 {
     ShadowMapPushConstants pushConstants; 
     pushConstants.model            = drawable.model;

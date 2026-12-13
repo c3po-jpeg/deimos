@@ -8,20 +8,24 @@
 #include "../../math/headers/transform.hxx"
 #include "../../renderer/headers/drawable.hxx"
 
-typedef size_t BodyHandle;
+#include <Jolt/Jolt.h>
+#include <Jolt/Physics/PhysicsSystem.h>
+
+#include "model.hxx"
+#include "physicstypes.hxx"
 
 struct Entity
 {
     Entity() = default;
 
-    void translate(Vector3f translation);
-    void rotate(Quat rotation);
-    void scale(Vector3f scaling);
+    void translate(deimos::Vec3f translation);
+    void rotate(   deimos::Quat  rotation);
+    void scale(    deimos::Vec3f scaling);
 
-    std::shared_ptr<class Model> model = nullptr;
-    Transform                    transform{};
+    std::unique_ptr<class Model> model = nullptr;
+    deimos::Transform            transform{};
     std::optional<BodyHandle>    body = std::nullopt;
-    bool                         isStatic = false;
+    bool                         dynamic = false;
 
     void collect(std::vector<RenderJob> &out) const;
 };

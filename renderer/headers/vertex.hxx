@@ -17,10 +17,10 @@
  */
 struct Vertex3D
 {
-    Vector3f pos;
-    Vector3f normal;
-    Vector2f uv;
-    Vector3f col;
+    deimos::Vec3f pos;
+    deimos::Vec3f normal;
+    deimos::Vec2f uv;
+    deimos::Vec3f col;
 
     static VkVertexInputBindingDescription                getBindingDescription();
     static std::vector<VkVertexInputAttributeDescription> getAttributeDescriptions();

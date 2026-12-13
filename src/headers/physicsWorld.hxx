@@ -22,6 +22,8 @@
 #include "../../math/headers/quaternion.hxx"
 #include "../../math/headers/transform.hxx"
 
+#include "physicstypes.hxx"
+
 inline void TraceImpl(const char *inFMT, ...)
 {
     va_list list;
@@ -158,22 +160,15 @@ public:
 
 struct BodySettings
 {
-    Vector3f pos{0, 0, 0};
-    Quat     orientation{0, 0, 0, 1}; // x, y, z, w
-    Vector3f linear_velocity{0, 0, 0};
-    Vector3f angular_velocity{0, 0, 0};
+    deimos::Vec3f pos{0, 0, 0};
+    deimos::Quat  orientation{0, 0, 0, 1}; // x, y, z, w
+    deimos::Vec3f linear_velocity{0, 0, 0};
+    deimos::Vec3f angular_velocity{0, 0, 0};
     float    mass{-1.0f};
     float    linear_damping{0.01f};   // Jolt's default;
     float    angular_damping{0.01f};
     float    friction{0.1f};
     float    restitution{0.5f};
-};
-
-// What the renderer needs to place a shape.
-struct BodyTransform
-{
-    Vector3f pos;
-    Quat     orientation;
 };
 
 class PhysicsWorld
@@ -186,12 +181,21 @@ public:
     PhysicsWorld &operator=(const PhysicsWorld &) = delete;
 
     // width/height/depth are FULL extents (halved internally for Jolt).
-    JPH::BodyID addBox(float width, float height, float depth,bool isStatic, const BodySettings &settings);
-    JPH::BodyID addSphere(float radius, bool isStatic, const BodySettings &settings);
+    //JPH::BodyID addBox(float width, float height, float depth,bool isStatic, const BodySettings &settings);
+    //JPH::BodyID addSphere(float radius, bool isStatic, const BodySettings &settings);
+
+    BodyHandle createBody(
+        const ColliderDesc  &collider,
+        const deimos::Vec3f &pos,
+        const deimos::Quat  &rot,
+        const PhysicsDesc   &desc,
+        std::uint64_t        userData = 0);
+
+    void destroyBody(BodyHandle handle);
 
     void update(float delta);
 
-    Transform getBodyTransform(JPH::BodyID id) const;
+    deimos::Transform getBodyTransform(BodyHandle id) const;
     JPH::BodyInterface *getBodyInterface() const { return m_body_interface; }
 
     // Bodies in creation order, so callers can match them with their shapes.
@@ -217,7 +221,6 @@ private:
     std::vector<JPH::BodyID> m_bodies;
     bool                     m_needsBroadPhaseOptimize = false;
 
-    JPH::BodyID createBody(const JPH::ShapeSettings &shapeSettings, const BodySettings &settings, bool isStatic);
 };
 
 #endif

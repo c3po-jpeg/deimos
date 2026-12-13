@@ -34,16 +34,16 @@ public:
      * @param farPlane   Far clip distance.
      */
     Camera(
-        Vector3f position    = { 0.0f,  0.0f,  3.0f},
-        float    yaw         = -90.0f,   // looking toward -Z initially
-        float    pitch       = 0.0f,
-        Vector3f worldUp     = { 0.0f,  -1.0f,  0.0f},
-        float    fovDeg      = 45.0f,
-        float    aspect      = 800.0f / 600.0f,
-        float    nearPlane   = 0.1f,
-        float    farPlane    = 100.0f,
-        float    moveSpeed   = 5.0f,
-        float    sensitivity = 0.1f);
+        deimos::Vec3f position    = { 0.0f,  0.0f,  3.0f},
+        float         yaw         = -90.0f,   // looking toward -Z initially
+        float         pitch       = 0.0f,
+        deimos::Vec3f worldUp     = { 0.0f,  -1.0f,  0.0f},
+        float         fovDeg      = 45.0f,
+        float         aspect      = 800.0f / 600.0f,
+        float         nearPlane   = 0.1f,
+        float         farPlane    = 100.0f,
+        float         moveSpeed   = 5.0f,
+        float         sensitivity = 0.1f);
 
     /**
      * Move the camera based on a direction and how much time has passed.
@@ -61,28 +61,28 @@ public:
     CameraUBO getUBO() const;
 
     // ---- Mutators ----------------------------------------------------------
-    void setAspect(float aspect) { m_aspect = aspect; }
-    void setFov(float fovDeg)    { m_fovDeg = fovDeg; }
-    void setPosition(Vector3f p) { m_position = p;    }
+    void setAspect(float aspect)      { m_aspect = aspect; }
+    void setFov(float fovDeg)         { m_fovDeg = fovDeg; }
+    void setPosition(deimos::Vec3f p) { m_position = p;    }
 
     // ---- Accessors ---------------------------------------------------------
-    Vector3f getPosition() const { return m_position; }
-    Vector3f getFront()    const { return m_front;    }
-    float    getFov()      const { return m_fovDeg;   }
+    deimos::Vec3f getPosition() const { return m_position; }
+    deimos::Vec3f getFront()    const { return m_front;    }
+    float    getFov()           const { return m_fovDeg;   }
 
 private:
     // World-space state
-    Vector3f m_position;
-    Vector3f m_worldUp;
+    deimos::Vec3f m_position;
+    deimos::Vec3f m_worldUp;
 
     // Euler angles (degrees)
     float m_yaw;
     float m_pitch;
 
     // Derived vectors -- rebuilt by updateVectors() after any angle change
-    Vector3f m_front = { 0.0f, 0.0f, -1.0f };
-    Vector3f m_right = { 1.0f, 0.0f,  0.0f };
-    Vector3f m_up    = { 0.0f, 1.0f,  0.0f };
+    deimos::Vec3f m_front = { 0.0f, 0.0f, -1.0f };
+    deimos::Vec3f m_right = { 1.0f, 0.0f,  0.0f };
+    deimos::Vec3f m_up    = { 0.0f, 1.0f,  0.0f };
 
     // Projection parameters
     float m_fovDeg;

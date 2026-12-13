@@ -3,10 +3,10 @@
 #include <algorithm>
 
 Camera::Camera(
-    Vector3f position,
+    deimos::Vec3f position,
     float    yaw,
     float    pitch,
-    Vector3f worldUp,
+    deimos::Vec3f worldUp,
     float    fovDeg,
     float    aspect,
     float    nearPlane,
@@ -77,9 +77,9 @@ CameraUBO Camera::getUBO() const
     // lookAt(eye, target, up) -- target is a point in front of the camera
     // derived from position + front so the camera looks in the right direction
     // regardless of where it is in the world.
-    ubo.view = look_at(m_position, m_position + m_front, m_up).transpose();
+    ubo.view = deimos::look_at(m_position, m_position + m_front, m_up).transpose();
 
-    ubo.proj = perspective(
+    ubo.proj = deimos::perspective(
         m_fovDeg,
         m_aspect,
         m_nearPlane,
@@ -101,7 +101,7 @@ void Camera::updateVectors()
     // Convert yaw and pitch (degrees) to a direction vector.
     // This is the standard spherical-to-Cartesian conversion for a
     // camera where yaw rotates around Y and pitch rotates around X.
-    Vector3f front;
+    deimos::Vec3f front;
     front.x = std::cos(to_radians(m_yaw)) * std::cos(to_radians(m_pitch));
     front.y = std::sin(to_radians(m_pitch));
     front.z = std::sin(to_radians(m_yaw)) * std::cos(to_radians(m_pitch));
@@ -111,9 +111,9 @@ void Camera::updateVectors()
     // Right vector: perpendicular to front and world up.
     // normalize() needed because the cross product length depends on the angle
     // between the two vectors.
-    m_right = cross(m_front, m_worldUp).normalize();
+    m_right = deimos::cross(m_front, m_worldUp).normalize();
 
     // Camera-local up: perpendicular to both front and right.
     // This tilts with the camera when pitch changes.
-    m_up = cross(m_right, m_front).normalize();
+    m_up = deimos::cross(m_right, m_front).normalize();
 }

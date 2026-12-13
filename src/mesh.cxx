@@ -1,5 +1,6 @@
 #include "headers/mesh.hxx"
 #include <array>
+#include <math.h>
 
 Mesh::Mesh(Core &core, const MeshData &d, MaterialId material)
     : m_core(core), m_vb(core), m_ib(core)
@@ -30,14 +31,14 @@ Mesh::Mesh(Core &core, const MeshData &d, MaterialId material)
 }
 
 MeshData PrimitiveGenerator::generateBox(
-    float    size,
-    Vector3f color)
+    float                          size,
+    std::optional<deimos::Color3f> color)
 {
     MeshData out;
     float s = size;
 
-    // Per-face colors (used when m_color == {-1,-1,-1})
-    const std::array<Vector3f, 6> faceColors = {{
+    // Per-face colors (used when m_color == std::nullopt)
+    const std::array<deimos::Vec3f, 6> faceColors = {{
         {0.9f, 0.2f, 0.3f}, // +X  red
         {0.2f, 0.3f, 0.8f}, // -X  blue
         {0.3f, 0.8f, 0.1f}, // +Y  green
@@ -46,17 +47,17 @@ MeshData PrimitiveGenerator::generateBox(
         {0.2f, 0.8f, 0.9f}, // -Z  purple
     }};
 
-    const bool useUniform = (color.x >= 0.0f);
+    const bool useUniform = color.has_value();
 
     // Each face: 4 unique vertices (shared edges would have different normals
     // on adjacent faces, so we can't share vertices across faces without
     // losing per-face normals for lighting).
     struct FaceDesc
     {
-        Vector3f normal;
+        deimos::Vec3f normal;
         // 4 corners in CCW winding order
-        std::array<Vector3f, 4> positions;
-        std::array<Vector2f, 4> uvs;
+        std::array<deimos::Vec3f, 4> positions;
+        std::array<deimos::Vec2f, 4> uvs;
     };
 
     const std::array<FaceDesc, 6> faces = {{
@@ -96,7 +97,7 @@ MeshData PrimitiveGenerator::generateBox(
     for (uint32_t f = 0; f < 6; ++f)
     {
         const auto &face = faces[f];
-        const Vector3f c = useUniform ? color : faceColors[f];
+        const deimos::Vec3f c = useUniform ? color.value() : faceColors[f];
         const uint32_t base = static_cast<uint32_t>(out.vertices.size());
 
         for (uint32_t v = 0; v < 4; ++v)
@@ -117,22 +118,22 @@ MeshData PrimitiveGenerator::generateBox(
 }
 
 MeshData PrimitiveGenerator::generateCubeSphere(
-        float    radius,
-        int      subdivisions,
-        Vector3f c)
+        float                          radius,
+        int                            subdivisions,
+        std::optional<deimos::Color3f> c)
 {
     MeshData out;
 
-    std::array<Vector3f, 3> faceColors = {{
+    std::array<deimos::Vec3f, 3> faceColors = {{
         {0.9f, 0.1f, 0.2f},  //  red
         {0.2f, 0.3f, 0.8f},  //  blue
         {0.9f, 0.8f, 0.1f},  //  yellow
     }};
 
-    if (c.x > 0.0f)
+    if (c.has_value())
     {
         for(auto &color: faceColors)
-            color = c;
+            color = c.value();
     }
 
     const float step = 2.0f / (float)subdivisions;
@@ -145,7 +146,7 @@ MeshData PrimitiveGenerator::generateCubeSphere(
     // latitude  : a direction vector sweeping along the latitude of the surface 
     // longitude : a direction vector sweeping along the longitude of the surface
     // color     : self explanatory
-    auto subDivideFace =  [&](Vector3f start, Vector3f latitude, Vector3f longitude, Color3f color) -> std::vector<Vertex3D>
+    auto subDivideFace =  [&](deimos::Vec3f start, deimos::Vec3f latitude, deimos::Vec3f longitude, deimos::Vec3f color) -> std::vector<Vertex3D>
     {
         std::vector<Vertex3D> vertices;
 
@@ -153,16 +154,16 @@ MeshData PrimitiveGenerator::generateCubeSphere(
         { 
             for (int i = 0; i < (subdivisions + 1); ++i) 
             {                                              
-                Vector3f position = start + ((float)i * latitude) + ((float)j * longitude);
+                deimos::Vec3f position = start + ((float)i * latitude) + ((float)j * longitude);
 
                 float u = (float)i / (float)(subdivisions + 1);
                 float v = 1.0f -  ((float)j / float(subdivisions + 1));
 
                 // Use cube-to-sphere projection: normalize, then adjust by sqrt(1 + x²/2 + y²/2)
                 // This reduces area distortion at cube corners compared to simple normalization
-                Vector3f normalized = position.normalize();
+                deimos::Vec3f normalized = position.normalize();
                 /* float factor = std::sqrt(1.0f + normalized.x * normalized.x * 0.5f + normalized.y * normalized.y * 0.5f);
-                Vector3f adjusted = normalized * (1.0f / factor); */
+                deimos::Vec3f adjusted = normalized * (1.0f / factor); */
 
                 vertices.push_back(Vertex3D{
                     .pos    = normalized * radius,
@@ -229,14 +230,14 @@ MeshData PrimitiveGenerator::generateCubeSphere(
 }
 
 MeshData PrimitiveGenerator::generateIcoSphere(
-        float    radius       = 0.5f,
-        int      subdivisions = 3,
-        Vector3f color        = {0.8f, 0.1f, 0.2f})
+        float    radius,
+        int      subdivisions,
+        deimos::Vec3f color)
 {
     MeshData out;
 
     const float v_angle  = std::atan(0.5f);  // ~26.565 degrees -- icosahedron geometry
-    const float h_step   = 2.0f * PI / 5.0f; // 72 degrees between vertices
+    const float h_step   = 2.0f * M_PI / 5.0f; // 72 degrees between vertices
 
     // sin/cos of the vertical angle -- same for all belt vertices
     const float sinV = std::sin(v_angle);   //  0.4472 (y coordinate of upper belt)
@@ -277,8 +278,8 @@ MeshData PrimitiveGenerator::generateIcoSphere(
         float y     = sinV;
 
         // Normalize to unit sphere then scale by radius
-        Vector3f p   = Vector3f(x, y, z); // already unit length for icosahedron
-        Vector3f pos = p * radius;
+        deimos::Vec3f p   = deimos::Vec3f(x, y, z); // already unit length for icosahedron
+        deimos::Vec3f pos = p * radius;
 
         vertices.push_back(Vertex3D{
             .pos    = pos,
@@ -298,8 +299,8 @@ MeshData PrimitiveGenerator::generateIcoSphere(
         float z     = std::sin(theta) * cosV;
         float y     = -sinV;
 
-        Vector3f p   = Vector3f(x, y, z);
-        Vector3f pos = p * radius;
+        deimos::Vec3f p   = deimos::Vec3f(x, y, z);
+        deimos::Vec3f pos = p * radius;
 
         vertices.push_back(Vertex3D{
             .pos    = pos,
@@ -381,11 +382,11 @@ MeshData PrimitiveGenerator::generateIcoSphere(
     auto midPoint = [&](const Vertex3D &a, const Vertex3D &b) -> Vertex3D
     {
         // Average positions then project onto sphere
-        Vector3f mid    = ((a.pos + b.pos) * 0.5f).normalize(); // unit direction
-        Vector3f pos    = mid * radius;                   // scaled to radius
+        deimos::Vec3f mid    = ((a.pos + b.pos) * 0.5f).normalize(); // unit direction
+        deimos::Vec3f pos    = mid * radius;                   // scaled to radius
 
         // Linear UV interpolation
-        Vector2f uv     = (a.uv + b.uv) * 0.5f;
+        deimos::Vec2f uv     = (a.uv + b.uv) * 0.5f;
 
         return Vertex3D{
             .pos    = pos,
@@ -447,14 +448,14 @@ MeshData PrimitiveGenerator::generateIcoSphere(
 }
 
 MeshData PrimitiveGenerator::generatePlane(
-        float    size,
-        Vector3f color,
-        float    tileUV)
+        float         size,
+        deimos::Vec3f color,
+        float         tileUV)
 {
     MeshData out;
-    const float s = size;
-    const float t = tileUV;
-    const Vector3f normal = {0.0f, 1.0f, 0.0f}; // points up
+    const float s         = size;
+    const float t         = tileUV;
+    const deimos::Vec3f normal = {0.0f, 1.0f, 0.0f}; // points up
 
     // 4 corners of a flat XZ quad, Y = 0
     out.vertices = {

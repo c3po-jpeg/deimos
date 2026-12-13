@@ -1,15 +1,13 @@
 #include "headers/scene.hxx"
 #include "headers/camera.hxx"
 #include "headers/physicsWorld.hxx"
+#include "headers/model.hxx"
 
-#include "../geometry/headers/shape.hxx"
-#include "../geometry/headers/cubesphere.hxx"
-#include "../geometry/headers/cube.hxx"
 #include "../renderer/headers/core.hxx"
 #include "../renderer/headers/drawable.hxx"
 
-Scene::Scene(Core &core, int windowWidth, int windowHeight)
-    : m_core(core)
+Scene::Scene(Core &core, MaterialPool &pool, int windowWidth, int windowHeight)
+    : m_core(core), m_material(pool)
 {
     initializeCamera(windowWidth, windowHeight);
     initializePhysics();
@@ -21,10 +19,10 @@ Scene::~Scene() = default;
 void Scene::initializeCamera(int windowWidth, int windowHeight)
 {
     m_camera = std::make_unique<Camera>(
-        Vector3f(-6.0f, 15.0f, 15.0f),
+        deimos::Vec3f(-6.0f, 15.0f, 15.0f),
         -60.0f,
         -45.0f,
-        Vector3f(0.0f, 1.0f, 0.0f),
+        deimos::Vec3f(0.0f, 1.0f, 0.0f),
         45.0f,
         static_cast<float>(windowWidth) / static_cast<float>(windowHeight));
 }
@@ -36,54 +34,74 @@ void Scene::initializePhysics()
 
 void Scene::initializeLight()
 {
-    m_light.direction = {0.6f, -1.0f, -0.4f, 0.0f};  // angled sun
+    m_light.direction = {0.6f, -1.0f, -0.4f, 0.0f}; // angled sun
     m_light.color     = {1.0f, 0.95f, 0.85f, 2.0f}; // warm white
     m_light.ambient   = {0.1f,  0.1f, 0.15f, 0.0f}; // cool ambient
 }
 
-void Scene::addCubeSphere(
-    float x, float y, float z, 
-    float radius, int subDivisions,
-    const Material &material, float mass, bool isStatic)
+BuiltShape Scene::build(const BoxDesc &b, std::optional<deimos::Color3f> col, MaterialId mat)
 {
-    m_physicsWorld->addSphere(radius, isStatic, BodySettings{.pos ={x, y, z}, .mass = mass});
+    auto box = PrimitiveGenerator::generateBox(0.5f, col);
+    auto model = std::make_unique<Model>(m_core, box, mat);
+    deimos::Vec3f half = b.size * 0.5f;
 
-    auto sphere = std::make_unique<CubeSphere>(m_core, radius, subDivisions);
-    sphere->setMaterial(material);
-    sphere->setPosition({x, y, z});
-    sphere->upload();
-
-    m_shapeIsStatic.push_back(isStatic);
-    m_shapes.push_back(std::move(sphere));
-    m_drawablesDirty = true;
+    return BuiltShape{
+        .model = std::move(model), 
+        .collider = BoxCollider{half},
+        .scale = b.size};
 }
 
-void Scene::addBox(
-    float x, float y, float z, 
-    float width, float height, float depth,
-    const Material &material, float mass, bool isStatic)
+BuiltShape Scene::build(const SphereDesc &desc, std::optional<deimos::Color3f> col, MaterialId mat)
 {
-    m_physicsWorld->addBox(
-        width, height, depth, 
-        isStatic, BodySettings{.pos ={x, y, z}, .mass = mass});
+    auto sphere = PrimitiveGenerator::generateCubeSphere(1.0f, desc.subdivisions, col);
+    auto model = std::make_unique<Model>(m_core, sphere, mat);
 
-    auto box = std::make_unique<Cube>(m_core);
-    box->setMaterial(material);
-    box->setPosition({x, y, z});
-    box->setScale({width / 2.0f, height / 2.0f, depth / 2.0f});
-    box->upload();
+    return BuiltShape{
+        .model = std::move(model), 
+        .collider = SphereCollider{desc.radius},
+        .scale = deimos::Vec3f(desc.radius)};
+}
 
-    m_shapeIsStatic.push_back(isStatic);
-    m_shapes.push_back(std::move(box));
-    m_drawablesDirty = true;
+BuiltShape Scene::build(const ModelDesc &m, std::optional<deimos::Color3f>, MaterialId/*unused: glTF brings its own*/)
+{
+    auto model = std::make_unique<Model>(m_core, m_material, m.path);
+    return BuiltShape{
+        .model = std::move(model), 
+        // dummy collider for now since i dont have the bounding box for modells yet
+        .collider = BoxCollider{deimos::Vec3f(0.5f)},
+        .scale = deimos::Vec3f(0.5f)};
+}
+
+void Scene::spawn(const SpawnDesc &d)
+{
+    MaterialId mat = m_material.create(d.material.toUBO());
+
+    BuiltShape built = std::visit(
+        [&](const auto &shape) { return this->build(shape, d.col, mat); }, d.shape);
+
+    Entity e;
+    e.model     = std::move(built.model);
+    e.transform = deimos::Transform(
+        d.position, 
+        d.rotation, 
+        built.scale);
+
+    if (d.physics.kind != BodyKind::None)
+    {
+        // PhysicsWorld turns ColliderDesc into a Jolt shape (std::visit inside it).
+        e.body    = m_physicsWorld->createBody(built.collider, d.position, d.rotation, d.physics);
+        e.dynamic = (d.physics.kind == BodyKind::Dynamic);
+    }
+
+    m_entities.push_back(std::move(e));
 }
 
 void Scene::update(float deltaTime, float aspect)
 {
     m_camera->setAspect(aspect);
 
-    Vector3f camPos   = m_camera->getPosition();
-    m_light.cameraPos = Vector4f(camPos.x, camPos.y, camPos.z, 1.0f);
+    deimos::Vec3f camPos   = m_camera->getPosition();
+    m_light.cameraPos = deimos::Vec4f(camPos.x, camPos.y, camPos.z, 1.0f);
     // Update physics
     m_physicsWorld->update(deltaTime);
 
@@ -117,17 +135,13 @@ void Scene::handleInput(float deltaTime, const bool *keys, int mouseX, int mouse
 
 void Scene::syncRenderables()
 {
-    // Sync physics bodies with rendering shapes
-    // Match each physics body with its corresponding shape by index
-    // Shapes are added in the same order as their corresponding physics bodies (after floor)
-    // Sync dynamic bodies with shapes
-    for (size_t shapeIdx = 0; shapeIdx < m_shapes.size(); ++shapeIdx)
+    for (auto &e : m_entities)
     {
-        if (!m_shapeIsStatic[shapeIdx])  // Skip static plane
+        if (e.body.has_value() && e.dynamic)  // Skip static plane
         {
-            const auto &transform = m_physicsWorld->getBodyTransform(m_physicsWorld->getBodies()[shapeIdx]);
-            m_shapes[shapeIdx]->setPosition(transform.translation);
-            m_shapes[shapeIdx]->setRotation(transform.orientation);
+            const auto &transform = m_physicsWorld->getBodyTransform(e.body.value());
+            e.translate(transform.translation);
+            e.rotate(transform.orientation);
         }
 
     }
@@ -150,8 +164,8 @@ void Scene::rebuildDrawables() const
     m_cachedDrawables.clear();
 
     // Add all shapes in order
-    for (const auto &shape : m_shapes)
+    for (const auto &e : m_entities)
     {
-        m_cachedDrawables.push_back(shape->getDrawData());
+        e.collect(m_cachedDrawables);
     }
 }

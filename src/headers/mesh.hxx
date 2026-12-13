@@ -17,19 +17,19 @@ namespace PrimitiveGenerator
 {
     MeshData generateBox(
         float size = 1.0f, 
-        Vector3f color = {-1.0f, -1.0f, -1.0f});
+        std::optional<deimos::Color3f> color = std::nullopt);
     MeshData generateCubeSphere(
         float    radius       = 0.5f,
         int      subdivisions = 3,
-        Vector3f color        = {-1.0f, -1.0f, -1.0f});
+        std::optional<deimos::Color3f> color   = std::nullopt);
     MeshData generateIcoSphere(
         float    radius       = 0.5f,
         int      subdivisions = 3,
-        Vector3f color        = {0.8f, 0.1f, 0.2f});
+        deimos::Vec3f color   = {0.8f, 0.1f, 0.2f});
     MeshData generatePlane(
-        float    size   = 10.0f,
-        Vector3f color  = {0.4f, 0.45f, 0.4f},
-        float    tileUV = 1.0f);
+        float    size        = 10.0f,
+        deimos::Vec3f color  = {0.4f, 0.45f, 0.4f},
+        float    tileUV      = 1.0f);
 }
 
 class Mesh

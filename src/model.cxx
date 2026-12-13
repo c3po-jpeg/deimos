@@ -11,7 +11,7 @@ namespace
     void generateNormals(MeshData &m)
     {
         for (auto &v : m.vertices)
-            v.normal = Vector3f(0.0f, 0.0f, 0.0f);
+            v.normal = deimos::Vec3f(0.0f, 0.0f, 0.0f);
 
         for (size_t i = 0; i + 2 < m.indices.size(); i += 3)
         {
@@ -20,7 +20,7 @@ namespace
             Vertex3D &c = m.vertices[m.indices[i + 2]];
 
             // not normalised on purpose: bigger triangles weigh more
-            Vector3f n = cross(b.pos - a.pos, c.pos - a.pos);
+            deimos::Vec3f n = cross(b.pos - a.pos, c.pos - a.pos);
             a.normal = a.normal + n;
             b.normal = b.normal + n;
             c.normal = c.normal + n;
@@ -29,7 +29,7 @@ namespace
         for (auto &v : m.vertices)
         {
             const bool zero = v.normal.x == 0.0f && v.normal.y == 0.0f && v.normal.z == 0.0f;
-            v.normal = zero ? Vector3f(0.0f, 1.0f, 0.0f) : v.normal.normalize();
+            v.normal = zero ? deimos::Vec3f(0.0f, 1.0f, 0.0f) : v.normal.normalize();
         }
     }
 
@@ -52,7 +52,7 @@ namespace
         fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec3>(
             asset, posAcc,
             [&](fastgltf::math::fvec3 p, std::size_t i)
-            { out.vertices[i].pos = Vector3f{p.x(), p.y(), p.z()}; });
+            { out.vertices[i].pos = deimos::Vec3f{p.x(), p.y(), p.z()}; });
 
         bool hasNormals = false;
         if (auto it = prim.findAttribute("NORMAL"); it != prim.attributes.end())
@@ -63,7 +63,7 @@ namespace
                 fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec3>(
                     asset, acc,
                     [&](fastgltf::math::fvec3 n, std::size_t i)
-                    { out.vertices[i].normal = Vector3f{n.x(), n.y(), n.z()}; });
+                    { out.vertices[i].normal = deimos::Vec3f{n.x(), n.y(), n.z()}; });
                 hasNormals = true;
             }
         }
@@ -75,7 +75,7 @@ namespace
                 fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec2>(
                     asset, acc,
                     [&](fastgltf::math::fvec2 uv, std::size_t i)
-                    { out.vertices[i].uv = Vector2f{uv.x(), uv.y()}; });
+                    { out.vertices[i].uv = deimos::Vec2f{uv.x(), uv.y()}; });
         }
 
         if (auto it = prim.findAttribute("COLOR_0"); it != prim.attributes.end())
@@ -87,12 +87,12 @@ namespace
                     fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec4>(
                         asset, acc,
                         [&](fastgltf::math::fvec4 c, std::size_t i)
-                        { out.vertices[i].col = Vector3f{c.x(), c.y(), c.z()}; });
+                        { out.vertices[i].col = deimos::Vec3f{c.x(), c.y(), c.z()}; });
                 else
                     fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec3>(
                         asset, acc,
                         [&](fastgltf::math::fvec3 c, std::size_t i)
-                        { out.vertices[i].col = Vector3f{c.x(), c.y(), c.z()}; });
+                        { out.vertices[i].col = deimos::Vec3f{c.x(), c.y(), c.z()}; });
             }
         }
 
@@ -116,7 +116,7 @@ namespace
     {
         const auto &pbr = material.pbrData;
         return Material{
-            .albedo = Vector3f(pbr.baseColorFactor.x(), pbr.baseColorFactor.y(), pbr.baseColorFactor.z()),
+            .albedo = deimos::Vec3f(pbr.baseColorFactor.x(), pbr.baseColorFactor.y(), pbr.baseColorFactor.z()),
             .roughness = pbr.roughnessFactor,
             .metallic = pbr.metallicFactor,
         };
@@ -125,6 +125,13 @@ namespace
 
 Model::Model(Core &core)
     : m_core(core) {}
+
+Model::Model(Core &core, const MeshData &data, MaterialId material)
+    : m_core(core)
+{
+    m_meshes.emplace_back(core, data, material);
+    m_materials.push_back(material);
+}
 
 Model::Model(Core &core, MaterialPool &pool, const std::filesystem::path &path)
     : m_core(core)

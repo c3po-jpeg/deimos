@@ -29,15 +29,15 @@ PhysicsWorld::PhysicsWorld()
     // hardware_concurrency() is unsigned and may return 0, so guard BEFORE subtracting.
     const unsigned hc = std::thread::hardware_concurrency();
     const int threads = static_cast<int>(hc > 1 ? hc - 1 : 1);
-    m_job_system = std::make_shared<JPH::JobSystemThreadPool>(
+    m_job_system       = std::make_shared<JPH::JobSystemThreadPool>(
         JPH::cMaxPhysicsJobs, JPH::cMaxPhysicsBarriers, threads);
 
-    m_bp_layer_interface = std::make_shared<BPLayerInterfaceImpl>();
-    m_object_vs_bp_layer_filter = std::make_shared<ObjectVsBroadPhaseLayerFilterImpl>();
+    m_bp_layer_interface            = std::make_shared<BPLayerInterfaceImpl>();
+    m_object_vs_bp_layer_filter     = std::make_shared<ObjectVsBroadPhaseLayerFilterImpl>();
     m_object_vs_object_layer_filter = std::make_shared<ObjectLayerPairFilterImpl>();
 
     m_body_activation_listener = std::make_shared<MyBodyActivationListener>();
-    m_contact_listener = std::make_shared<MyContactListener>();
+    m_contact_listener         = std::make_shared<MyContactListener>();
 
     m_physics_system = std::make_shared<JPH::PhysicsSystem>();
     m_physics_system->Init(
@@ -59,8 +59,6 @@ PhysicsWorld::~PhysicsWorld()
     }
     m_bodies.clear();
 
-    // The system must die before the Factory is deleted and types unregistered.
-    // (Members are otherwise destroyed *after* this body runs.)
     m_body_interface = nullptr;
     m_physics_system.reset();
 
@@ -70,72 +68,112 @@ PhysicsWorld::~PhysicsWorld()
     JPH::Factory::sInstance = nullptr;
 }
 
-JPH::BodyID PhysicsWorld::createBody(
-    const JPH::ShapeSettings &shapeSettings,
-    const BodySettings &settings,
-    bool isStatic)
+namespace
 {
-    JPH::ShapeSettings::ShapeResult shapeResult = shapeSettings.Create();
-    if (shapeResult.HasError())
-    {
-        throw std::runtime_error(std::string("PhysicsWorld: shape creation failed: ") + shapeResult.GetError().c_str());
-    }
-    JPH::ShapeRefC shape = shapeResult.Get();
+    constexpr float kConvexRadius =  0.05f;
 
-    const JPH::RVec3 position(settings.pos.x, settings.pos.y, settings.pos.z);
-    const JPH::Quat orientation = JPH::Quat(
-                                        settings.orientation.x,
-                                        settings.orientation.y,
-                                        settings.orientation.z,
-                                        settings.orientation.s)
-                                        .Normalized();
+    JPH::ShapeRefC finishShape(const JPH::ShapeSettings &settings)
+    {
+        JPH::ShapeSettings::ShapeResult result = settings.Create();
+
+        if(result.HasError())
+            throw std::runtime_error(std::string("PhysicsWorld: shape creation failed") + result.GetError().c_str());
+        
+        return result.Get();
+    }
+
+    JPH::ShapeRefC buildShape(const BoxCollider &b)
+    {
+        const float minHalf = std::min({b.halfExtents.x, b.halfExtents.y, b.halfExtents.z});
+        if (minHalf <= 0.0f)
+            throw std::invalid_argument("PhysicsWorld: box collider needs positive half extents");
+        
+        JPH::BoxShapeSettings settings(
+            JPH::Vec3(b.halfExtents.x, b.halfExtents.y, b.halfExtents.z),
+            std::min(kConvexRadius, minHalf));
+        settings.SetEmbedded();
+
+        return finishShape(settings);
+    }
+
+    JPH::ShapeRefC buildShape(const SphereCollider &s)
+    {
+        if(s.radius <= 0.0f)
+            throw std::invalid_argument("PhysicsWorld: sphere collider needs a positive radius");
+        
+        JPH::SphereShapeSettings settings(s.radius);
+        settings.SetEmbedded();
+
+        return finishShape(settings);
+    }
+
+    inline BodyHandle  toHandle(JPH::BodyID id) { return id.GetIndexAndSequenceNumber(); }
+    inline JPH::BodyID toBodyID(BodyHandle h)   { return JPH::BodyID(h); }
+}
+
+BodyHandle PhysicsWorld::createBody(
+    const ColliderDesc  &collider,
+    const deimos::Vec3f &pos,
+    const deimos::Quat  &rot,
+    const PhysicsDesc   &desc,
+    std::uint64_t        userData)
+{
+    if (desc.kind == BodyKind::None)
+        throw std::invalid_argument("PhysicsWorld::createBody called with BodyKind::None");
+
+    const bool isStatic = (desc.kind == BodyKind::Static);
+
+    JPH::ShapeRefC shape = std::visit([](const auto &c) { return buildShape(c); }, collider);
+
+    const JPH::RVec3 position(pos.x, pos.y, pos.z);
+    const JPH::Quat  orientation = JPH::Quat(rot.x, rot.y, rot.z, rot.s).Normalized();
 
     JPH::BodyCreationSettings bodySettings(
         shape, position, orientation,
         isStatic ? JPH::EMotionType::Static : JPH::EMotionType::Dynamic,
         isStatic ? Layers::NON_MOVING : Layers::MOVING);
 
-    if (settings.mass > 0.0f)
+    if (!isStatic && desc.mass > 0.0f)
     {
-        bodySettings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
-        bodySettings.mMassPropertiesOverride.mMass = settings.mass;
+        bodySettings.mOverrideMassProperties       = JPH::EOverrideMassProperties::CalculateInertia;
+        bodySettings.mMassPropertiesOverride.mMass = desc.mass;
     }
-    bodySettings.mFriction = settings.friction;
-    bodySettings.mRestitution = settings.restitution;
+    bodySettings.mFriction    = desc.friction;
+    bodySettings.mRestitution = desc.restitution;
+    bodySettings.mUserData    = userData;
 
     if (!isStatic)
     {
-        bodySettings.mLinearVelocity = JPH::Vec3(settings.linear_velocity.x, settings.linear_velocity.y, settings.linear_velocity.z);
-        bodySettings.mAngularVelocity = JPH::Vec3(settings.angular_velocity.x, settings.angular_velocity.y, settings.angular_velocity.z);
-        bodySettings.mLinearDamping = settings.linear_damping;
-        bodySettings.mAngularDamping = settings.angular_damping;
+        bodySettings.mLinearVelocity  = JPH::Vec3(desc.linearVelocity.x,  desc.linearVelocity.y,  desc.linearVelocity.z);
+        bodySettings.mAngularVelocity = JPH::Vec3(desc.angularVelocity.x, desc.angularVelocity.y, desc.angularVelocity.z);
+        bodySettings.mLinearDamping   = desc.linearDamping;
+        bodySettings.mAngularDamping  = desc.angularDamping;
     }
 
     JPH::Body *body = m_body_interface->CreateBody(bodySettings);
     if (body == nullptr)
-    {
         throw std::runtime_error("PhysicsWorld: out of bodies (raise m_maxBodies)");
-    }
 
     const JPH::BodyID id = body->GetID();
     m_body_interface->AddBody(id, isStatic ? JPH::EActivation::DontActivate : JPH::EActivation::Activate);
     m_bodies.push_back(id);
     m_needsBroadPhaseOptimize = true;
-    return id;
+    return toHandle(id);
 }
 
-JPH::BodyID PhysicsWorld::addBox(float width, float height, float depth, bool isStatic, const BodySettings &settings)
+void PhysicsWorld::destroyBody(BodyHandle handle)
 {
-    JPH::BoxShapeSettings shapeSettings(JPH::Vec3(width * 0.5f, height * 0.5f, depth * 0.5f));
-    shapeSettings.SetEmbedded(); // lives on the stack
-    return createBody(shapeSettings, settings, isStatic);
-}
+    const JPH::BodyID id = toBodyID(handle);
 
-JPH::BodyID PhysicsWorld::addSphere(float radius, bool isStatic, const BodySettings &settings)
-{
-    JPH::SphereShapeSettings shapeSettings(radius);
-    shapeSettings.SetEmbedded();
-    return createBody(shapeSettings, settings, isStatic);
+    auto it = std::find(m_bodies.begin(), m_bodies.end(), id);
+    if (it == m_bodies.end())
+        return; 
+
+    m_body_interface->RemoveBody(id);
+    m_body_interface->DestroyBody(id);
+
+    *it = m_bodies.back(); // swap-erase: order of m_bodies does not matter any more
+    m_bodies.pop_back();
 }
 
 void PhysicsWorld::update(float delta)
@@ -150,21 +188,22 @@ void PhysicsWorld::update(float delta)
     // A long frame (window drag, breakpoint) would otherwise inject a huge step
     // and tunnel or explode the simulation.
     constexpr float maxStep = 1.0f / 30.0f;
-    delta = std::clamp(delta, 0.0f, maxStep);
+    delta                   = std::clamp(delta, 0.0f, maxStep);
 
     m_physics_system->Update(delta, 1, m_temp_allocator.get(), m_job_system.get());
 }
 
-Transform PhysicsWorld::getBodyTransform(JPH::BodyID id) const
+deimos::Transform PhysicsWorld::getBodyTransform(BodyHandle handle) const
 {
+    const JPH::BodyID id = toBodyID(handle);
     const JPH::RVec3 p = m_body_interface->GetPosition(id);
-    const JPH::Quat q = m_body_interface->GetRotation(id);
+    const JPH::Quat q  = m_body_interface->GetRotation(id);
 
-    return Transform(
-        Vector3f(
+    return deimos::Transform(
+        deimos::Vec3f(
             static_cast<float>(p.GetX()), 
             static_cast<float>(p.GetY()), 
             static_cast<float>(p.GetZ())),
-        Quat{q.GetX(), q.GetY(), q.GetZ(), q.GetW()},
-        Vector3f(1.0f));
+        deimos::Quat{q.GetX(), q.GetY(), q.GetZ(), q.GetW()},
+        deimos::Vec3f(1.0f));
 }

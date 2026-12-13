@@ -148,7 +148,7 @@ void Renderer::draw(const RenderJob &drawable, const Pipeline &pipeline)
         pipeline.getLayout(),
         VK_SHADER_STAGE_VERTEX_BIT,
         0,
-        sizeof(Mat4x4),
+        sizeof(deimos::Mat4x4),
         &drawable.model);
 
     // Bind the vertex buffer

@@ -5,15 +5,17 @@
 #include "pose.hxx"
 #include <string>
 
-class Skeleton
+namespace deimos
 {
-public:
-    Skeleton();
-    ~Skeleton() {}
+    class Skeleton
+    {
+    public:
+        Skeleton();
+        ~Skeleton() {}
 
-    Pose restPose;
-    std::vector<Mat4x4> inversePose;
-    std::vector<std::string> jointNames;
-};
-
+        Pose restPose;
+        std::vector<Mat4x4> inversePose;
+        std::vector<std::string> jointNames;
+    };
+}
 #endif

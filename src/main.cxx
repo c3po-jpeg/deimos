@@ -1,6 +1,7 @@
 #include <iostream>
 #include "headers/application.hxx"
 #include "headers/scene.hxx"
+#include "headers/physicsWorld.hxx"
 
 int main(void /* int argc, char *argv[] */)
 {
@@ -12,35 +13,32 @@ int main(void /* int argc, char *argv[] */)
         // Initialize application (Vulkan, SDL, rendering pipeline)
 
         Application app("Deimos", WINDOW_WIDTH, WINDOW_HEIGHT);
-        Scene scene(app.getCore(), WINDOW_WIDTH, WINDOW_HEIGHT);
+        Scene scene(app.getCore(), app.getMaterialPool(), WINDOW_WIDTH, WINDOW_HEIGHT);
         // app.toggleWireframe(); // Start in wireframe mode for debugging
 
         // add container(sand box) to scene
         // bottom
-        scene.addBox(
-            0.0f, -5.0f, 0.0f,
-            20.0f, 1.0f, 20.0f,
-            Material::stone({0.5f, 0.5f, 0.5f}), 500.0f, true);
+        auto desc = SpawnDesc{
+            .shape    = BoxDesc{{20.0f, 1.0f, 20.0f}},
+            .material = Material::stone({0.5f, 0.5f, 0.5f}),
+            .position = {0.0f, -5.0f, 0.0f},
+            .rotation = {},
+            .physics  = {.kind = BodyKind::Static}};
+        scene.spawn(desc);
         // left
-        scene.addBox(
-            -10.5f, -3.0f, 0.0f,
-            1.0f, 5.0f, 20.0f,
-            Material::stone({0.5f, 0.5f, 0.5f}), 500.0f, true);
+        desc.shape    = BoxDesc{{1.0f, 5.0f, 20.0f}};
+        desc.position = {-10.5f, -3.0f, 0.0f};
+        scene.spawn(desc);
         // right
-        scene.addBox(
-            10.5f, -3.0f, 0.0f,
-            1.0f, 5.0f, 20.0f,
-            Material::stone({0.5f, 0.5f, 0.5f}), 500.0f, true);
+        desc.position = {10.5f, -3.0f, 0.0f};
+        scene.spawn(desc);
         // front
-        scene.addBox(
-            0.0f, -3.0f, 10.5f,
-            22.0f, 5.0f, 1.0f,
-            Material::stone({0.5f, 0.5f, 0.5f}), 500.0f, true);
+        desc.shape    = BoxDesc{{22.0f, 5.0f, 1.0f}};
+        desc.position = {0.0f, -3.0f, 10.5f};
+        scene.spawn(desc);
         // back
-        scene.addBox(
-            0.0f, -3.0f, -10.5f,
-            22.0f, 5.0f, 1.0f,
-            Material::stone({0.5f, 0.5f, 0.5f}), 500.0f, true);
+        desc.position = {0.0f, -3.0f, 10.5f};
+        scene.spawn(desc);
 
         for (int i = 0; i <= 12; i++)
         {
@@ -51,11 +49,13 @@ int main(void /* int argc, char *argv[] */)
                 for (int k = 10; k <= 12; k++)
                 {
                     float y = 6.0 + float(k);
-                    scene.addCubeSphere(
-                        x, y, z,
-                        0.5f, 10,
-                        Material::rubber({1.0f, 1.0f, 1.0f}),
-                        3.0f);
+
+                    auto desc     = SpawnDesc{
+                        .shape    = SphereDesc{.radius = 0.5f, .subdivisions = 10},
+                        .material = Material::rubber({1.0f, 1.0f, 1.0f}),
+                        .position = {x, y, z},
+                    };
+                    scene.spawn(desc);
                 }
             }
         }

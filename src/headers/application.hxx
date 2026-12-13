@@ -51,9 +51,10 @@ public:
     void run(Scene &scene);
 
     // Accessors
-    int   getWidth()  const { return m_width;  }
-    int   getHeight() const { return m_height; }
-    Core &getCore()         { return *m_core; }
+    int   getWidth()  const         { return m_width;  }
+    int   getHeight() const         { return m_height; }
+    Core &getCore()                 { return *m_core; }
+    MaterialPool &getMaterialPool() { return *m_materialPool; }
 
     void toggleWireframe() { m_wireframeMode = !m_wireframeMode; }
 

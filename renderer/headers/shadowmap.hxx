@@ -35,9 +35,9 @@ public:
     VkImageView   getView()    const { return m_texture->getView(); }
     VkSampler     getSampler() const { return m_sampler;            }
 
-    Mat4x4 computeLightSpaceMatrix(
-        Vector3f lightDir,
-        Vector3f sceneCenter = {0.0f, 0.0f, 0.0f},
+    deimos::Mat4x4 computeLightSpaceMatrix(
+        deimos::Vec3f lightDir,
+        deimos::Vec3f sceneCenter = {0.0f, 0.0f, 0.0f},
         float    sceneRadius = 15.0f) const;
 
     //----Shadow Creation cycle---------------------------------
@@ -45,7 +45,7 @@ public:
     // call beginRenderpass() then draw objects using shadow pass pipeline then finish with endRenderpass 
     // pass current renderer command buffer
     void beginRenderpass(VkCommandBuffer cmd);
-    void drawShadow(VkCommandBuffer cmd, const struct RenderJob &drawable, const Mat4x4 &lightSpaceMatrix);
+    void drawShadow(VkCommandBuffer cmd, const struct RenderJob &drawable, const deimos::Mat4x4 &lightSpaceMatrix);
     void endRenderpass(VkCommandBuffer cmd);
 
 private:
