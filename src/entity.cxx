@@ -20,7 +20,7 @@ void Entity::collect(std::vector<RenderJob> &out) const
     if (!model)
         return;
 
-    const deimos::Mat4x4 world = transform.toMat4x4();
+    const deimos::Mat4x4 world = transform.toMat4x4().transpose();
 
     for (const Mesh &mesh : model->getMeshes())
     {

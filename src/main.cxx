@@ -14,7 +14,7 @@ int main(void /* int argc, char *argv[] */)
 
         Application app("Deimos", WINDOW_WIDTH, WINDOW_HEIGHT);
         Scene scene(app.getCore(), app.getMaterialPool(), WINDOW_WIDTH, WINDOW_HEIGHT);
-        // app.toggleWireframe(); // Start in wireframe mode for debugging
+        //app.toggleWireframe(); // Start in wireframe mode for debugging
 
         // add container(sand box) to scene
         // bottom
@@ -22,7 +22,6 @@ int main(void /* int argc, char *argv[] */)
             .shape    = BoxDesc{{20.0f, 1.0f, 20.0f}},
             .material = Material::stone({0.5f, 0.5f, 0.5f}),
             .position = {0.0f, -5.0f, 0.0f},
-            .rotation = {},
             .physics  = {.kind = BodyKind::Static}};
         scene.spawn(desc);
         // left
@@ -37,7 +36,7 @@ int main(void /* int argc, char *argv[] */)
         desc.position = {0.0f, -3.0f, 10.5f};
         scene.spawn(desc);
         // back
-        desc.position = {0.0f, -3.0f, 10.5f};
+        desc.position = {0.0f, -3.0f, -10.5f};
         scene.spawn(desc);
 
         for (int i = 0; i <= 12; i++)

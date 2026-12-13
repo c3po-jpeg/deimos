@@ -36,11 +36,11 @@ struct BuiltShape
 struct SpawnDesc
 {
     ShapeDesc                      shape;
-    Material                       material;
-    std::optional<deimos::Color3f> col;
+    Material                       material{};
+    std::optional<deimos::Color3f> col = std::nullopt;
     deimos::Vec3f                  position{0, 0, 0};
-    deimos::Quat                   rotation{};
-    PhysicsDesc                    physics;
+    deimos::Quat                   rotation{0, 0, 0, 1};
+    PhysicsDesc                    physics{};
 };
 
 class Scene
