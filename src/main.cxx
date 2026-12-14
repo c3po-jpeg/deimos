@@ -20,9 +20,10 @@ int main(void /* int argc, char *argv[] */)
         // bottom
         auto desc = SpawnDesc{
             .shape    = BoxDesc{{20.0f, 1.0f, 20.0f}},
-            .material = Material::stone({0.5f, 0.5f, 0.5f}),
+            .material = Material::stone({0.8f, 0.8f, 0.8f}),
             .position = {0.0f, -5.0f, 0.0f},
             .physics  = {.kind = BodyKind::Static}};
+
         scene.spawn(desc);
         // left
         desc.shape    = BoxDesc{{1.0f, 5.0f, 20.0f}};
@@ -45,7 +46,7 @@ int main(void /* int argc, char *argv[] */)
             for (int j = 0; j <= 12; j++)
             {
                 float x = -6.0 + float(j);
-                for (int k = 10; k <= 12; k++)
+                for (int k = 0; k <= 3; k++)
                 {
                     float y = 6.0 + float(k);
 

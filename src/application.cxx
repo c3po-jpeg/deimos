@@ -27,6 +27,8 @@
 
 constexpr double targetFrameTime = 1.0 / 60.0; // 0.166666666... secs
 
+Uint64 t0 = 0, t1 = 0, t2 = 0, t3 = 0;
+
 Application::Application(const std::string &title, int width, int height)
     : m_width(width), m_height(height)
 {
@@ -75,10 +77,10 @@ void Application::initializeSDL(const std::string &title)
 
 void Application::initializeVulkan()
 {
-    m_core = std::make_unique<Core>(m_window);
-    m_swapchain = std::make_unique<Swapchain>(*m_core, m_window);
+    m_core       = std::make_unique<Core>(m_window);
+    m_swapchain  = std::make_unique<Swapchain>(*m_core, m_window);
     m_renderPass = std::make_unique<RenderPass>(*m_core, m_swapchain->getFormat(), m_swapchain->getDepthFormat());
-    m_shadowMap = std::make_unique<ShadowMap>(*m_core);
+    m_shadowMap  = std::make_unique<ShadowMap>(*m_core);
 
     // ---- Pipeline -------------------------------------------------------
     Shader vertShader(*m_core, "build/shaders/shader.vert.spv");
@@ -86,26 +88,26 @@ void Application::initializeVulkan()
 
     VkPushConstantRange pushRange{};
     pushRange.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
-    pushRange.offset = 0;
-    pushRange.size = sizeof(deimos::Mat4x4);
+    pushRange.offset     = 0;
+    pushRange.size       = sizeof(deimos::Mat4x4);
 
     auto attribDescs = Vertex3D::getAttributeDescriptions();
 
     m_globalDescriptor = std::make_unique<GlobalDescriptor>(*m_core, MAX_FRAMES_IN_FLIGHT, *m_shadowMap);
-    m_materialPool = std::make_unique<MaterialPool>(*m_core);
+    m_materialPool     = std::make_unique<MaterialPool>(*m_core);
     std::cout << "material descriptor created" << std::endl;
 
     PipelineConfig pipelineConfig{
-        .core = *m_core,
-        .renderPass = m_renderPass->getHandle(),
-        .swapChainExtent = m_swapchain->getExtent(),
-        .vertShader = &vertShader,
-        .fragShader = &fragShader,
-        .globalDescLayout = m_globalDescriptor->getLayout(),
-        .materialDescLayout = m_materialPool->getLayout(),
-        .bindingDescriptions = {Vertex3D::getBindingDescription()},
+        .core                  = *m_core,
+        .renderPass            = m_renderPass->getHandle(),
+        .swapChainExtent       = m_swapchain->getExtent(),
+        .vertShader            = &vertShader,
+        .fragShader            = &fragShader,
+        .globalDescLayout      = m_globalDescriptor->getLayout(),
+        .materialDescLayout    = m_materialPool->getLayout(),
+        .bindingDescriptions   = {Vertex3D::getBindingDescription()},
         .attributeDescriptions = {attribDescs.begin(), attribDescs.end()},
-        .pushConstantRanges = {pushRange},
+        .pushConstantRanges    = {pushRange},
     };
     m_pipeline = std::make_unique<Pipeline>(pipelineConfig);
 
@@ -113,18 +115,18 @@ void Application::initializeVulkan()
     // -------------------------------------------------------
 
     pipelineConfig.wireframe = true;
-    pipelineConfig.topology = VK_PRIMITIVE_TOPOLOGY_LINE_LIST;
-    m_wireframePipeline = std::make_unique<Pipeline>(pipelineConfig);
+    pipelineConfig.topology  = VK_PRIMITIVE_TOPOLOGY_LINE_LIST;
+    m_wireframePipeline      = std::make_unique<Pipeline>(pipelineConfig);
 
     // ---- Renderer -------------------------------------------------------
     RendererConfig rendererConfig{
-        .core = *m_core,
-        .renderPass = m_renderPass->getHandle(),
-        .swapChainExtent = m_swapchain->getExtent(),
+        .core                = *m_core,
+        .renderPass          = m_renderPass->getHandle(),
+        .swapChainExtent     = m_swapchain->getExtent(),
         .swapChainImageViews = m_swapchain->getImageViews(),
-        .depthImageView = m_swapchain->getDepthView(),
-        .globalDescriptor = *m_globalDescriptor,
-        .materialPool = *m_materialPool};
+        .depthImageView      = m_swapchain->getDepthView(),
+        .globalDescriptor    = *m_globalDescriptor,
+        .materialPool        = *m_materialPool};
     m_renderer = std::make_unique<Renderer>(rendererConfig);
 }
 
@@ -169,13 +171,13 @@ void Application::run(Scene &scene)
 {
 
     const Uint64 frequency = SDL_GetPerformanceFrequency();
-    Uint64 lastCounter = SDL_GetPerformanceCounter();
-    float deltaTime = 0.0f;
+    Uint64 lastCounter     = SDL_GetPerformanceCounter();
+    float deltaTime        = 0.0f;
 
     while (true)
     {
         const Uint64 frameStart = SDL_GetPerformanceCounter();
-        deltaTime = static_cast<float>(static_cast<double>(frameStart - lastCounter) / frequency);
+        deltaTime   = static_cast<float>(static_cast<double>(frameStart - lastCounter) / frequency);
         lastCounter = frameStart;
 
         if (!pollEvents())
@@ -197,7 +199,7 @@ void Application::run(Scene &scene)
 
         renderFrame(scene);
 
-        const Uint64 frameEnd = SDL_GetPerformanceCounter();
+        const Uint64 frameEnd  = SDL_GetPerformanceCounter();
         const double frameTime = static_cast<double>(frameEnd - frameStart) / frequency;
         if (frameTime < targetFrameTime)
         {
@@ -225,7 +227,7 @@ bool Application::pollEvents()
 
         case SDL_EVENT_WINDOW_RESIZED:
         {
-            m_width = event.window.data1;
+            m_width  = event.window.data1;
             m_height = event.window.data2;
             m_windowResized = true;
             std::cout << "Window resized to: " << m_width << "x" << m_height << std::endl;
@@ -284,6 +286,9 @@ void Application::debugWindow(float deltaTime)
     ImGui::Begin("Debug");
     ImGui::Text("Frame time: %.3f ms", deltaTime * 1000.0f);
     ImGui::Text("FPS: %.1f", 1.0f / deltaTime);
+    ImGui::Text("t1 - t0: %d", t1 - t0);
+    ImGui::Text("t2 - t1: %d", t2 - t1);
+    ImGui::Text("t3 - t2: %d", t3 - t2);
     ImGui::End();
 }
 
@@ -295,7 +300,9 @@ void Application::renderFrame(Scene &scene)
     auto light = scene.getLight();
     light.lightSpaceMatrix = m_shadowMap->computeLightSpaceMatrix(deimos::Vec3f(light.direction.x, light.direction.y, light.direction.z));
 
+    t0 = SDL_GetPerformanceCounter();
     uint32_t frameIndex = m_renderer->getFrame(m_swapchain->getHandle(), m_swapchain->getExtent());
+    t1 = SDL_GetPerformanceCounter();
 
     m_renderer->beginRecording();
 
@@ -332,7 +339,6 @@ void Application::renderFrame(Scene &scene)
             for (const auto &drawable : scene.getDrawables())
             {
                 m_renderer->bindMaterial(drawable.material, m_pipeline->getLayout());
-                // std::cout << drawable.material.useChecker << std::endl;
                 m_renderer->draw(drawable, *m_pipeline);
             }
 
@@ -344,7 +350,10 @@ void Application::renderFrame(Scene &scene)
     }
 
     m_renderer->endRecording();
+
+    t2 = SDL_GetPerformanceCounter();
     m_renderer->presentFrame(m_swapchain->getHandle(), frameIndex);
+    t3 = SDL_GetPerformanceCounter();
 }
 
 void Application::recreateSwapchain()
@@ -362,7 +371,7 @@ void Application::recreateSwapchain()
     m_swapchain.reset();
 
     // Recreate swapchain and dependent resources
-    m_swapchain = std::make_unique<Swapchain>(*m_core, m_window);
+    m_swapchain  = std::make_unique<Swapchain>(*m_core, m_window);
     m_renderPass = std::make_unique<RenderPass>(*m_core, m_swapchain->getFormat(), m_swapchain->getDepthFormat());
 
     // ---- Pipeline -------------------------------------------------------
@@ -371,24 +380,22 @@ void Application::recreateSwapchain()
 
     VkPushConstantRange pushRange{};
     pushRange.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
-    pushRange.offset = 0;
-    pushRange.size = sizeof(deimos::Mat4x4);
+    pushRange.offset     = 0;
+    pushRange.size       = sizeof(deimos::Mat4x4);
 
     auto attribDescs = Vertex3D::getAttributeDescriptions();
 
-    // m_globalDescriptor = std::make_unique<GlobalDescriptor>(*m_core,
-    // MAX_FRAMES_IN_FLIGHT, *m_shadowMap);
     PipelineConfig pipelineConfig{
-        .core = *m_core,
-        .renderPass = m_renderPass->getHandle(),
-        .swapChainExtent = m_swapchain->getExtent(),
-        .vertShader = &vertShader,
-        .fragShader = &fragShader,
-        .globalDescLayout = m_globalDescriptor->getLayout(),
-        .materialDescLayout = m_materialPool->getLayout(),
-        .bindingDescriptions = {Vertex3D::getBindingDescription()},
+        .core                  = *m_core,
+        .renderPass            = m_renderPass->getHandle(),
+        .swapChainExtent       = m_swapchain->getExtent(),
+        .vertShader            = &vertShader,
+        .fragShader            = &fragShader,
+        .globalDescLayout      = m_globalDescriptor->getLayout(),
+        .materialDescLayout    = m_materialPool->getLayout(),
+        .bindingDescriptions   = {Vertex3D::getBindingDescription()},
         .attributeDescriptions = {attribDescs.begin(), attribDescs.end()},
-        .pushConstantRanges = {pushRange},
+        .pushConstantRanges    = {pushRange},
     };
     m_pipeline = std::make_unique<Pipeline>(pipelineConfig);
 
@@ -396,18 +403,18 @@ void Application::recreateSwapchain()
     // -------------------------------------------------------
 
     pipelineConfig.wireframe = true;
-    pipelineConfig.topology = VK_PRIMITIVE_TOPOLOGY_LINE_LIST;
-    m_wireframePipeline = std::make_unique<Pipeline>(pipelineConfig);
+    pipelineConfig.topology  = VK_PRIMITIVE_TOPOLOGY_LINE_LIST;
+    m_wireframePipeline      = std::make_unique<Pipeline>(pipelineConfig);
 
     // ---- Renderer -------------------------------------------------------
     RendererConfig rendererConfig{
-        .core = *m_core,
-        .renderPass = m_renderPass->getHandle(),
-        .swapChainExtent = m_swapchain->getExtent(),
+        .core                = *m_core,
+        .renderPass          = m_renderPass->getHandle(),
+        .swapChainExtent     = m_swapchain->getExtent(),
         .swapChainImageViews = m_swapchain->getImageViews(),
-        .depthImageView = m_swapchain->getDepthView(),
-        .globalDescriptor = *m_globalDescriptor,
-        .materialPool = *m_materialPool};
+        .depthImageView      = m_swapchain->getDepthView(),
+        .globalDescriptor    = *m_globalDescriptor,
+        .materialPool        = *m_materialPool};
         
     m_renderer = std::make_unique<Renderer>(rendererConfig);
 

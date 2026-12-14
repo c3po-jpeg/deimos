@@ -129,7 +129,7 @@ void Renderer::bindGlobalDescriptors(const CameraUBO &camera, const LightUBO &li
         0, nullptr);
 }
 
-void Renderer::bindMaterial(const MaterialId matId, VkPipelineLayout layout)
+void Renderer::bindMaterial(const uint32_t matId, VkPipelineLayout layout)
 {
     VkDescriptorSet matSet = m_materialPool.getSet(matId);
     vkCmdBindDescriptorSets(

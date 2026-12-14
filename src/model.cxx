@@ -2,9 +2,9 @@
 
 #include <iostream>
 
-#include "../external/fastgltf/include/fastgltf/core.hpp"
-#include "../external/fastgltf/include/fastgltf/tools.hpp"
-#include "../external/fastgltf/include/fastgltf/types.hpp"
+#include <fastgltf/core.hpp>
+#include <fastgltf/tools.hpp>
+#include <fastgltf/types.hpp>
 
 namespace
 {
