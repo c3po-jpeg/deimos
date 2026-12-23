@@ -7,10 +7,34 @@
 #include "../../renderer/headers/vertex.hxx"
 #include "../../renderer/headers/materialpool.hxx"
 
+#include <cfloat>
+
 struct MeshData
 {
     std::vector<Vertex3D> vertices;
     std::vector<uint32_t> indices;
+};
+
+struct AABB
+{
+    deimos::Vec3f min{ FLT_MAX,  FLT_MAX,  FLT_MAX};
+    deimos::Vec3f max{-FLT_MAX, -FLT_MAX, -FLT_MAX};
+
+    void expand(const deimos::Vec3f &p)
+    {
+        min = deimos::Vec3f(
+            std::min(p.x, min.x),
+            std::min(p.y, min.y),
+            std::min(p.z, min.z));
+        
+        max = deimos::Vec3f(
+            std::max(p.x, max.x),
+            std::max(p.y, max.y),
+            std::max(p.z, max.z));
+    }
+
+    deimos::Vec3f center() const { return (min + max) * 0.5f;}
+    deimos::Vec3f size()   const { return max - min; }
 };
 
 namespace PrimitiveGenerator

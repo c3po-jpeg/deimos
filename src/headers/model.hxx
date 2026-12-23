@@ -20,8 +20,11 @@ public:
     const std::vector<MaterialId> &getMaterials()     const { return m_materials; }
     std::vector<deimos::Clip>     &getAnimationClips()      { return m_animationClips; }
 
+    const AABB& bounds() const { return m_bounds; }
+
 private:
     Core &m_core;
+    AABB m_bounds;
 
     std::vector<Mesh>         m_meshes;
     std::vector<MaterialId>   m_materials;

@@ -15,7 +15,7 @@ namespace
 
         for (size_t i = 0; i + 2 < m.indices.size(); i += 3)
         {
-            Vertex3D &a = m.vertices[m.indices[i]];
+            Vertex3D &a = m.vertices[m.indices[i + 0]];
             Vertex3D &b = m.vertices[m.indices[i + 1]];
             Vertex3D &c = m.vertices[m.indices[i + 2]];
 
@@ -47,7 +47,11 @@ namespace
 
         out.vertices.assign(
             posAcc.count,
-            Vertex3D{.pos = {0.0f, 0.0f, 0.0f}, .normal = {0.0f, 1.0f, 0.0f}, .uv = {0.0f, 0.0f}, .col = {1.0f, 1.0f, 1.0f}});
+            Vertex3D{
+                .pos    = {0.0f, 0.0f, 0.0f}, 
+                .normal = {0.0f, 1.0f, 0.0f}, 
+                .uv     = {0.0f, 0.0f}, 
+                .col    = {1.0f, 1.0f, 1.0f}});
 
         fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec3>(
             asset, posAcc,
@@ -116,11 +120,16 @@ namespace
     {
         const auto &pbr = material.pbrData;
         return Material{
-            .albedo = deimos::Vec3f(pbr.baseColorFactor.x(), pbr.baseColorFactor.y(), pbr.baseColorFactor.z()),
+            .albedo    = deimos::Vec3f(pbr.baseColorFactor.x(), pbr.baseColorFactor.y(), pbr.baseColorFactor.z()),
             .roughness = pbr.roughnessFactor,
-            .metallic = pbr.metallicFactor,
+            .metallic  = pbr.metallicFactor,
         };
     }
+
+    /* deimos::Clip readClip(const fastgltf::Asset asset, const fastgltf::Animation &animation)
+    {
+
+    } */
 }
 
 Model::Model(Core &core)
@@ -129,6 +138,9 @@ Model::Model(Core &core)
 Model::Model(Core &core, const MeshData &data, MaterialId material)
     : m_core(core)
 {
+    for (const auto &v : data.vertices)
+        m_bounds.expand(v.pos);
+    
     m_meshes.emplace_back(core, data, material);
     m_materials.push_back(material);
 }
@@ -175,6 +187,9 @@ Model::Model(Core &core, MaterialPool &pool, const std::filesystem::path &path)
 
     fastgltf::Asset &asset = expected.get();
 
+    std::vector<MeshData>   meshes;
+    std::vector<MaterialId> materials;
+
     m_materials.reserve(asset.materials.size());
     for (auto &gm : asset.materials)
         m_materials.push_back(pool.create(readMaterial(gm).toUBO()));
@@ -190,9 +205,33 @@ Model::Model(Core &core, MaterialPool &pool, const std::filesystem::path &path)
             if (prim.materialIndex.has_value() && *prim.materialIndex < m_materials.size())
                 mat = m_materials[*prim.materialIndex];
 
-            m_meshes.emplace_back(core, readPrimitive(asset, prim), mat);
+            meshes.push_back(readPrimitive(asset, prim));
+            materials.push_back(mat);
         }
     }
+
+    AABB box;
+    for(const auto &mesh : meshes)
+        for( const auto& vert: mesh.vertices)
+            box.expand(vert.pos);
+    
+    const auto ext = box.size();
+    const float longest = std::max({ext.x, ext.y, ext.z});
+    if(!meshes.empty() && longest >1e-6f)
+    {
+        const float s  = 1.0f / longest;
+        const auto  c  = box.center();
+
+        for(auto &mesh : meshes)
+            for(auto& vert: mesh.vertices)
+                vert.pos = (vert.pos - c) * s;
+                
+        m_bounds.min = (box.min - c) * s;
+        m_bounds.max = (box.max - c) * s;
+    }
+
+    for(size_t i = 0; i < meshes.size(); ++i )
+        m_meshes.emplace_back(core, meshes[i], materials[i]);
 
     if (m_meshes.empty())
         std::cerr << "Warning: " << path.string() << " contains no triangle meshes.\n";

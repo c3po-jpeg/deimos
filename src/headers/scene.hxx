@@ -22,7 +22,7 @@ struct RigidBody;
 
 struct BoxDesc    { deimos::Vec3f size{1.0f, 1.0f, 1.0f}; };
 struct SphereDesc { float radius = 0.5f; int subdivisions = 32; };
-struct ModelDesc  { std::filesystem::path path; };
+struct ModelDesc  { std::filesystem::path path; float size = 1.0f; };
 
 using ShapeDesc = std::variant<BoxDesc, SphereDesc, ModelDesc>;
 

@@ -40,7 +40,14 @@ int main(void /* int argc, char *argv[] */)
         desc.position = {0.0f, -3.0f, -10.5f};
         scene.spawn(desc);
 
-        for (int i = 0; i <= 12; i++)
+        // model loading
+        scene.spawn(SpawnDesc{
+            .shape    = ModelDesc{.path = "models/alien/Alien.gltf", .size = 2.0f},
+            .position = {0.0f, 4.0f, -2.0f},
+            .physics  = {.kind = BodyKind::Static} 
+        });
+
+        /* for (int i = 0; i <= 12; i++)
         {
             float z = -6.0 + float(i);
             for (int j = 0; j <= 12; j++)
@@ -58,7 +65,7 @@ int main(void /* int argc, char *argv[] */)
                     scene.spawn(desc);
                 }
             }
-        }
+        } */
 
         app.run(scene);
 

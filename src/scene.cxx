@@ -65,11 +65,11 @@ BuiltShape Scene::build(const SphereDesc &desc, std::optional<deimos::Color3f> c
 BuiltShape Scene::build(const ModelDesc &m, std::optional<deimos::Color3f>, MaterialId/*unused: glTF brings its own*/)
 {
     auto model = std::make_unique<Model>(m_core, m_material, m.path);
+    const deimos::Vec3f half = model->bounds().size() *  0.5f * m.size;
     return BuiltShape{
         .model = std::move(model), 
-        // dummy collider for now since i dont have the bounding box for modells yet
-        .collider = BoxCollider{deimos::Vec3f(0.5f)},
-        .scale = deimos::Vec3f(0.5f)};
+        .collider = BoxCollider{half},
+        .scale = deimos::Vec3f(m.size)};
 }
 
 void Scene::spawn(const SpawnDesc &d)
@@ -114,7 +114,7 @@ void Scene::handleInput(float deltaTime, const bool *keys, int mouseX, int mouse
     if (keys)
     {
         if (keys[SDL_SCANCODE_W])
-            m_camera->processKeyboard(CameraMovement::Forward, deltaTime);
+            m_camera->processKeyboard(CameraMovement::Forward,  deltaTime);
         if (keys[SDL_SCANCODE_S])
             m_camera->processKeyboard(CameraMovement::Backward, deltaTime);
         if (keys[SDL_SCANCODE_A])
