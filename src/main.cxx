@@ -19,13 +19,14 @@ int main(void /* int argc, char *argv[] */)
         // add container(sand box) to scene
         // bottom
         auto desc = SpawnDesc{
-            .shape    = BoxDesc{{20.0f, 1.0f, 20.0f}},
-            .material = Material::stone({0.8f, 0.8f, 0.8f}),
+            .shape    = BoxDesc{{200.0f, 1.0f, 200.0f}},
+            .material = Material::checker({0.8f, 0.8f, 0.8f}, {0.4, 0.4, 0.4}, 80),
+            .col      = std::make_optional<deimos::Color3f>({1.0f, 1.0f, 1.0f}),
             .position = {0.0f, -5.0f, 0.0f},
             .physics  = {.kind = BodyKind::Static}};
 
         scene.spawn(desc);
-        // left
+        /* // left
         desc.shape    = BoxDesc{{1.0f, 5.0f, 20.0f}};
         desc.position = {-10.5f, -3.0f, 0.0f};
         scene.spawn(desc);
@@ -38,16 +39,18 @@ int main(void /* int argc, char *argv[] */)
         scene.spawn(desc);
         // back
         desc.position = {0.0f, -3.0f, -10.5f};
-        scene.spawn(desc);
+        scene.spawn(desc); */
 
         // model loading
         scene.spawn(SpawnDesc{
-            .shape    = ModelDesc{.path = "models/alien/Alien.gltf", .size = 2.0f},
-            .position = {0.0f, 4.0f, -2.0f},
+            .shape    = ModelDesc{
+                .path = "models/alien/Alien.gltf", 
+                .size = 4.0f},
+            .position = {0.0f, 1.0f, -2.0f},
             .physics  = {.kind = BodyKind::Static} 
         });
 
-        /* for (int i = 0; i <= 12; i++)
+        for (int i = 0; i <= 12; i++)
         {
             float z = -6.0 + float(i);
             for (int j = 0; j <= 12; j++)
@@ -65,7 +68,7 @@ int main(void /* int argc, char *argv[] */)
                     scene.spawn(desc);
                 }
             }
-        } */
+        }
 
         app.run(scene);
 

@@ -16,7 +16,7 @@
 class  Camera;
 class  PhysicsWorld;
 class  Core;
-class  MetrialPool;
+class  MaterialPool;
 class  Shape;
 struct RigidBody;
 
@@ -64,9 +64,8 @@ public:
      */
     void handleInput(float deltaTime, const bool *keys, int mouseX, int mouseY);
 
-    // ---- Accessors for rendering ----------------------------------------
 
-    const Camera &getCamera() const { return *m_camera; }
+    const Camera &getCamera()  const { return *m_camera; }
     
     const LightUBO &getLight() const { return m_light; }
     
@@ -95,9 +94,9 @@ private:
     LightUBO m_light;
 
     // Helpers
-    BuiltShape build(const BoxDesc &b, std::optional<deimos::Color3f> col, MaterialId mat);
+    BuiltShape build(const BoxDesc    &b, std::optional<deimos::Color3f> col, MaterialId mat);
     BuiltShape build(const SphereDesc &b, std::optional<deimos::Color3f> col, MaterialId mat);
-    BuiltShape build(const ModelDesc &m, std::optional<deimos::Color3f>, MaterialId);
+    BuiltShape build(const ModelDesc  &m, std::optional<deimos::Color3f>,     MaterialId);
 
     void initializeCamera(int windowWidth, int windowHeight);
     void initializePhysics();

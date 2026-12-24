@@ -164,11 +164,12 @@ struct BodySettings
     deimos::Quat  orientation{0, 0, 0, 1}; // x, y, z, w
     deimos::Vec3f linear_velocity{0, 0, 0};
     deimos::Vec3f angular_velocity{0, 0, 0};
-    float    mass{-1.0f};
-    float    linear_damping{0.01f};   // Jolt's default;
-    float    angular_damping{0.01f};
-    float    friction{0.1f};
-    float    restitution{0.5f};
+
+    float         mass{-1.0f};
+    float         linear_damping{0.01f};   // Jolt's default;
+    float         angular_damping{0.01f};
+    float         friction{0.5f};
+    float         restitution{0.5f};
 };
 
 class PhysicsWorld
