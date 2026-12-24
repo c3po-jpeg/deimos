@@ -3,12 +3,11 @@
 
 #include <vector>
 #include <memory>
-#include <variant>
-#include <filesystem>
 
 #include "../../renderer/headers/ubo.hxx"
 #include "../../renderer/headers/material.hxx"
 #include "entity.hxx"
+#include "spawndesc.hxx"
 
 #include <Jolt/Jolt.h>
 #include <Jolt/Physics/PhysicsSystem.h>
@@ -20,27 +19,11 @@ class  MaterialPool;
 class  Shape;
 struct RigidBody;
 
-struct BoxDesc    { deimos::Vec3f size{1.0f, 1.0f, 1.0f}; };
-struct SphereDesc { float radius = 0.5f; int subdivisions = 32; };
-struct ModelDesc  { std::filesystem::path path; float size = 1.0f; };
-
-using ShapeDesc = std::variant<BoxDesc, SphereDesc, ModelDesc>;
-
 struct BuiltShape
 {
     std::unique_ptr<Model> model;
     ColliderDesc           collider;
     deimos::Vec3f          scale{1, 1, 1};
-};
-
-struct SpawnDesc
-{
-    ShapeDesc                      shape;
-    Material                       material{};
-    std::optional<deimos::Color3f> col = std::nullopt;
-    deimos::Vec3f                  position{0, 0, 0};
-    deimos::Quat                   rotation{0, 0, 0, 1};
-    PhysicsDesc                    physics{};
 };
 
 class Scene
