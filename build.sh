@@ -5,8 +5,16 @@ BUILD_TYPE=Debug
 RUN=false
 for arg in "$@"; do
     case "$arg" in
-        --run)     RUN=true ;;
-        --release) BUILD_TYPE=Release ;;
+        --run)     
+        RUN=true ;;
+
+        --release) 
+        BUILD_TYPE=Release ;;
+        
+        *)
+        echo "Unknown argument: $arg"
+        exit 1
+        ;;
     esac
 done
 
