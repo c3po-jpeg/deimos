@@ -7,7 +7,10 @@
 #include "../../renderer/headers/vertex.hxx"
 #include "../../renderer/headers/materialpool.hxx"
 
+#include "../../math/headers/transform.hxx"
+
 #include <cfloat>
+#include <algorithm>
 
 struct MeshData
 {
@@ -35,6 +38,36 @@ struct AABB
 
     deimos::Vec3f center() const { return (min + max) * 0.5f;}
     deimos::Vec3f size()   const { return max - min; }
+
+    float scaleFactor() const 
+    {
+        const auto  ext     = this->size();
+        const float longest = std::max({ext.x, ext.y, ext.z});
+
+        return 1.0f / longest;
+    }
+
+    AABB normalize() const
+    {
+        float               s  = this->scaleFactor();
+        const deimos::Vec3f c  = this-> center();
+
+        return AABB{
+            .min = (this->min - c) * s,
+            .max = (this->max - c) * s
+        }; 
+    }
+
+    deimos::Mat4x4 normalizationMat() const
+    {
+        float               s  = this->scaleFactor();
+        const deimos::Vec3f c  = this-> center();
+
+        return deimos::Transform(
+        -1.0 * c * s, 
+        deimos::Quat(),
+        deimos::Vec3f(s)).toMat4x4();
+    }
 };
 
 namespace PrimitiveGenerator

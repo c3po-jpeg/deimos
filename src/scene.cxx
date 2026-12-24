@@ -65,7 +65,7 @@ BuiltShape Scene::build(const SphereDesc &desc, std::optional<deimos::Color3f> c
 BuiltShape Scene::build(const ModelDesc &m, std::optional<deimos::Color3f>, MaterialId/*unused: glTF brings its own*/)
 {
     auto model = std::make_unique<Model>(m_core, m_material, m.path);
-    const deimos::Vec3f half = model->bounds().size() *  0.5f * m.size;
+    const deimos::Vec3f half = model->bounds().normalize().size() *  0.5f * m.size;
     return BuiltShape{
         .model = std::move(model), 
         .collider = BoxCollider{half},

@@ -16,6 +16,15 @@ struct Node{
     deimos::Mat4x4          transform = deimos::Mat4x4::identity();
 };
 
+struct Skin{
+    std::string name;
+};
+
+enum class Normalization{
+    None,
+    UnitSize,
+};
+
 class Model
 {
 public:
@@ -29,11 +38,13 @@ public:
     const std::vector<MaterialId> &getMaterials()     const { return m_materials; }
     std::vector<deimos::Clip>     &getAnimationClips()      { return m_animationClips; }
 
-    const AABB& bounds() const { return m_bounds; }
+    const AABB& bounds()            const { return m_bounds; }
+    const Normalization normalize() const { return m_normalize; }
 
 private:
-    Core &m_core;
-    AABB m_bounds;
+    Core         &m_core;
+    AABB          m_bounds{};
+    Normalization m_normalize{Normalization::None};
 
     std::vector<Node>         m_nodes;
     std::vector<Mesh>         m_meshes;

@@ -159,6 +159,15 @@ namespace
         };
     }
 
+    Skin readSkin(const fastgltf::Skin &skin)
+    {
+        //skin.
+        return Skin{
+            .name = skin.name,
+
+        };
+    }
+
     /* deimos::Clip readClip(const fastgltf::Asset asset, const fastgltf::Animation &animation)
     {
 
@@ -170,10 +179,7 @@ Model::Model(Core &core)
 
 Model::Model(Core &core, const MeshData &data, MaterialId material)
     : m_core(core)
-{
-    for (const auto &v : data.vertices)
-        m_bounds.expand(v.pos);
-    
+{   
     m_meshes.emplace_back(core, data, material);
     m_materials.push_back(material);
 }
@@ -243,25 +249,11 @@ Model::Model(Core &core, MaterialPool &pool, const std::filesystem::path &path)
         }
     }
 
-    AABB box;
     for(const auto &mesh : meshes)
         for( const auto& vert: mesh.vertices)
-            box.expand(vert.pos);
+            m_bounds.expand(vert.pos);
     
-    const auto ext = box.size();
-    const float longest = std::max({ext.x, ext.y, ext.z});
-    if(!meshes.empty() && longest >1e-6f)
-    {
-        const float s  = 1.0f / longest;
-        const auto  c  = box.center();
-
-        for(auto &mesh : meshes)
-            for(auto& vert: mesh.vertices)
-                vert.pos = (vert.pos - c) * s;
-                
-        m_bounds.min = (box.min - c) * s;
-        m_bounds.max = (box.max - c) * s;
-    }
+    m_normalize = Normalization::UnitSize;
 
     m_nodes.resize(asset.nodes.size(), Node{});
     for(size_t i = 0; asset.nodes.size() > i; ++i)
