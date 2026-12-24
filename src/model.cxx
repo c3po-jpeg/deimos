@@ -126,6 +126,39 @@ namespace
         };
     }
 
+    Node readNode(const fastgltf::Node &node)
+    {
+        std::vector<uint32_t> children;
+        children.reserve(node.children.size());
+        for(size_t child : node.children)
+            children.push_back(static_cast<uint32_t>(child));
+
+        auto transform = fastgltf::getTransformMatrix(node);
+        deimos::Mat4x4 result{};
+        for(size_t r = 0; r < 4; ++r)
+        {
+            for(size_t c = 0; c < 4; ++c)
+            {
+                result.rc[r][c] = transform[c][r];
+            }
+        }
+
+        return Node{
+            .name      = node.name,
+            .children  = children,
+            .parent    = std::nullopt,
+            .meshIndex = node.meshIndex.transform([](size_t value){
+                return static_cast<uint32_t>(value);
+            }),
+
+            .skinIndex = node.skinIndex.transform([](size_t value){
+                return static_cast<uint32_t>(value);
+            }),
+
+            .transform = result,
+        };
+    }
+
     /* deimos::Clip readClip(const fastgltf::Asset asset, const fastgltf::Animation &animation)
     {
 
@@ -228,6 +261,14 @@ Model::Model(Core &core, MaterialPool &pool, const std::filesystem::path &path)
                 
         m_bounds.min = (box.min - c) * s;
         m_bounds.max = (box.max - c) * s;
+    }
+
+    m_nodes.resize(asset.nodes.size(), Node{});
+    for(size_t i = 0; asset.nodes.size() > i; ++i)
+    {
+        m_nodes[i] = readNode(asset.nodes[i]); 
+        for(auto  child: asset.nodes[i].children)
+            m_nodes[child].parent = std::make_optional<uint32_t>(static_cast<uint32_t>(i));
     }
 
     for(size_t i = 0; i < meshes.size(); ++i )

@@ -7,6 +7,15 @@
 
 #include <filesystem>
 
+struct Node{
+    std::string             name{};
+    std::vector<uint32_t>   children;
+    std::optional<uint32_t> parent    = std::nullopt;
+    std::optional<uint32_t> meshIndex = std::nullopt;
+    std::optional<uint32_t> skinIndex = std::nullopt;
+    deimos::Mat4x4          transform = deimos::Mat4x4::identity();
+};
+
 class Model
 {
 public:
@@ -26,6 +35,7 @@ private:
     Core &m_core;
     AABB m_bounds;
 
+    std::vector<Node>         m_nodes;
     std::vector<Mesh>         m_meshes;
     std::vector<MaterialId>   m_materials;
     std::vector<deimos::Clip> m_animationClips;
