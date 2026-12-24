@@ -9,9 +9,9 @@ namespace deimos
 
     void TransformTrack::setId(size_t id) { this->id = id; }
 
-    VectorTrack &TransformTrack::getPosTrack() { return this->position; }
-    QuatTrack &TransformTrack::getRotationTrack() { return this->rotation; }
-    VectorTrack &TransformTrack::getScalingTrack() { return this->scaling; }
+    VectorTrack &TransformTrack::getPosTrack()      { return this->position; }
+    QuatTrack   &TransformTrack::getRotationTrack() { return this->rotation; }
+    VectorTrack &TransformTrack::getScalingTrack()  { return this->scaling; }
 
     bool TransformTrack::isValid()
     {

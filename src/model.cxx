@@ -159,19 +159,232 @@ namespace
         };
     }
 
-    Skin readSkin(const fastgltf::Skin &skin)
+    Skin readSkin(const fastgltf::Asset &asset, const fastgltf::Skin &skin)
     {
-        //skin.
-        return Skin{
-            .name = skin.name,
+        Skin result{};
+        result.name = skin.name;
 
-        };
+        for(size_t joint: skin.joints)
+            result.joints.push_back(static_cast<uint32_t>(joint));
+
+        if (skin.inverseBindMatrices.has_value())
+        {
+            const auto &acc = asset.accessors[*skin.inverseBindMatrices];
+            result.inverseBindMatrices.resize(acc.count, deimos::Mat4x4::identity());
+            fastgltf::iterateAccessorWithIndex<fastgltf::math::fmat4x4>(
+                asset, acc,
+                [&](fastgltf::math::fmat4x4 v, std::size_t i)
+                { 
+                    for(size_t r = 0; r < 4; ++r)
+                    {
+                        for(size_t c = 0; c < 4; ++c)
+                        {
+                            result.inverseBindMatrices[i].rc[r][c] = v[c][r];
+                        }
+                    }
+                });
+        } 
+        else
+        {
+            result.inverseBindMatrices.resize(result.joints.size(), deimos::Mat4x4::identity());
+        }
+
+        result.skeleton = skin.skeleton.transform([](size_t value){
+                return static_cast<uint32_t>(value);
+            });
+
+        return result;
     }
 
-    /* deimos::Clip readClip(const fastgltf::Asset asset, const fastgltf::Animation &animation)
+    template <size_t N, typename AccessorValue, typename TrackType, typename Convert>
+    void readTrack(
+        const fastgltf::Asset& asset,
+        const fastgltf::Accessor& inputAcc,
+        const fastgltf::Accessor& outputAcc,
+        TrackType& track,
+        Convert convert)
     {
+        const bool cubic =
+            track.interpolation == deimos::Interpolation::Cubic;
 
-    } */
+        // Cubic spline has three output elements per keyframe.
+        const size_t expectedOutputCount =
+            inputAcc.count * (cubic ? 3 : 1);
+
+        if (outputAcc.count != expectedOutputCount)
+            throw std::runtime_error("Invalid animation output accessor count");
+
+        track.frames.resize(inputAcc.count);
+
+        // Read timestamps.
+        fastgltf::iterateAccessorWithIndex<float>(
+            asset, inputAcc,
+            [&](float time, std::size_t i)
+            {
+                track.frames[i].time = time;
+            });
+
+        // Read output values.
+        fastgltf::iterateAccessorWithIndex<AccessorValue>(
+            asset, outputAcc,
+            [&](AccessorValue value, std::size_t i)
+            {
+                auto components = convert(value);
+
+                float* destination = nullptr;
+
+                if (!cubic)
+                {
+                    destination = track.frames[i].m_value;
+                }
+                else
+                {
+                    const size_t frameIndex = i / 3;
+                    const size_t component  = i % 3;
+
+                    auto& frame = track.frames[frameIndex];
+
+                    switch (component)
+                    {
+                        case 0:
+                            destination = frame.m_in;
+                            break;
+
+                        case 1:
+                            destination = frame.m_value;
+                            break;
+
+                        case 2:
+                            destination = frame.m_out;
+                            break;
+                    }
+                }
+
+                std::copy(
+                    components.begin(),
+                    components.end(),
+                    destination);
+            });
+    }
+
+
+    
+    deimos::Clip readClip(
+        const fastgltf::Asset& asset,
+        const fastgltf::Animation& animation)
+    {
+        deimos::Clip clip;
+
+        clip.SetName(animation.name);
+        clip.resize(asset.nodes.size());
+
+        for (size_t i = 0; i < asset.nodes.size(); ++i)
+            clip.setIdAtIndex(static_cast<uint>(i), static_cast<uint>(i));
+
+        for (const auto& channel : animation.channels)
+        {
+            if (!channel.nodeIndex.has_value())
+                continue;
+            // Get the node's animation tracks.
+            auto& track = clip.getTrack(*channel.nodeIndex);
+            
+
+            const auto& sampler =
+                animation.samplers[channel.samplerIndex];
+
+            const auto& inputAcc =
+                asset.accessors[sampler.inputAccessor];
+
+            const auto& outputAcc =
+                asset.accessors[sampler.outputAccessor];
+
+            // Convert glTF interpolation to your enum.
+            deimos::Interpolation interpolation;
+
+            switch (sampler.interpolation)
+            {
+                case fastgltf::AnimationInterpolation::Linear:
+                    interpolation = deimos::Interpolation::Linear;
+                    break;
+
+                case fastgltf::AnimationInterpolation::Step:
+                    interpolation = deimos::Interpolation::Constant;
+                    break;
+
+                case fastgltf::AnimationInterpolation::CubicSpline:
+                    interpolation = deimos::Interpolation::Cubic;
+                    break;
+
+                default:
+                    throw std::runtime_error(
+                        "Unsupported animation interpolation");
+            }
+
+            switch (channel.path)
+            {
+                case fastgltf::AnimationPath::Translation:
+                {
+                    auto& posTrack = track.getPosTrack();
+
+                    posTrack.interpolation = interpolation;
+
+                    readTrack<3, fastgltf::math::fvec3>(
+                        asset, inputAcc, outputAcc, posTrack,
+                        [](const fastgltf::math::fvec3& v)
+                        {
+                            return std::array<float, 3>{
+                                v.x(), v.y(), v.z()
+                            };
+                        });
+
+                    break;
+                }
+
+                case fastgltf::AnimationPath::Rotation:
+                {
+                    auto& rotTrack = track.getRotationTrack();
+
+                    rotTrack.interpolation = interpolation;
+
+                    readTrack<4, fastgltf::math::fquat>(
+                        asset, inputAcc, outputAcc, rotTrack,
+                        [](const fastgltf::math::fquat& q)
+                        {
+                            return std::array<float, 4>{
+                                q.x(), q.y(), q.z(), q.w()
+                            };
+                        });
+
+                    break;
+                }
+
+                case fastgltf::AnimationPath::Scale:
+                {
+                    auto& scalingTrack = track.getScalingTrack();
+
+                    scalingTrack.interpolation = interpolation;
+
+                    readTrack<3, fastgltf::math::fvec3>(
+                        asset, inputAcc, outputAcc, scalingTrack,
+                        [](const fastgltf::math::fvec3& v)
+                        {
+                            return std::array<float, 3>{
+                                v.x(), v.y(), v.z()
+                            };
+                        });
+
+                    break;
+                }
+
+                default:
+                    break;
+            }
+        }
+        clip.ReCalculateDuartion();
+
+        return clip;
+    }
+
 }
 
 Model::Model(Core &core)
@@ -233,8 +446,12 @@ Model::Model(Core &core, MaterialPool &pool, const std::filesystem::path &path)
     for (auto &gm : asset.materials)
         m_materials.push_back(pool.create(readMaterial(gm).toUBO()));
 
+    m_meshRanges.reserve(asset.meshes.size());
+
     for (auto &gm : asset.meshes)
     {
+        MeshRange range{ .first = static_cast<uint32_t>(meshes.size()) };
+
         for (auto &prim : gm.primitives)
         {
             if (prim.type != fastgltf::PrimitiveType::Triangles)
@@ -247,6 +464,9 @@ Model::Model(Core &core, MaterialPool &pool, const std::filesystem::path &path)
             meshes.push_back(readPrimitive(asset, prim));
             materials.push_back(mat);
         }
+
+        range.count = static_cast<uint32_t>(meshes.size()) - range.first;
+        m_meshRanges.push_back(range);
     }
 
     for(const auto &mesh : meshes)
@@ -256,12 +476,18 @@ Model::Model(Core &core, MaterialPool &pool, const std::filesystem::path &path)
     m_normalize = Normalization::UnitSize;
 
     m_nodes.resize(asset.nodes.size(), Node{});
-    for(size_t i = 0; asset.nodes.size() > i; ++i)
-    {
-        m_nodes[i] = readNode(asset.nodes[i]); 
-        for(auto  child: asset.nodes[i].children)
-            m_nodes[child].parent = std::make_optional<uint32_t>(static_cast<uint32_t>(i));
-    }
+    for (size_t i = 0; i < asset.nodes.size(); ++i)
+    m_nodes[i] = readNode(asset.nodes[i]);
+
+    for (size_t i = 0; i < asset.nodes.size(); ++i)
+        for (auto child : asset.nodes[i].children)
+            m_nodes[child].parent = static_cast<uint32_t>(i);
+
+    for (auto &skin: asset.skins)
+        m_skins.push_back(readSkin(asset, skin));
+    
+    for (auto &animation: asset.animations)
+        m_animationClips.push_back(readClip(asset, animation));
 
     for(size_t i = 0; i < meshes.size(); ++i )
         m_meshes.emplace_back(core, meshes[i], materials[i]);

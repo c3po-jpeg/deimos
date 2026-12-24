@@ -10,7 +10,7 @@ for arg in "$@"; do
 
         --release) 
         BUILD_TYPE=Release ;;
-        
+
         *)
         echo "Unknown argument: $arg"
         exit 1

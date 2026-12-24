@@ -14,21 +14,21 @@ namespace deimos
         TransformTrack();
         ~TransformTrack() {}
 
-        size_t getId();
-        void setId(size_t id);
+        size_t       getId();
+        void         setId(size_t id);
         VectorTrack &getPosTrack();
-        QuatTrack &getRotationTrack();
+        QuatTrack   &getRotationTrack();
         VectorTrack &getScalingTrack();
 
         float getStartTime();
         float getEndTime();
-        bool isValid();
+        bool  isValid();
 
         Transform sample(const Transform &ref, float time, bool looping);
 
     private:
         VectorTrack position;
-        QuatTrack rotation;
+        QuatTrack   rotation;
         VectorTrack scaling;
         // joint id
         size_t id;

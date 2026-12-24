@@ -2,7 +2,7 @@
 #include "../math/headers/transform.hxx"
 #include "pose.hxx"
 #include "transformTrack.hxx"
-#include <math.h>
+#include <cmath>
 
 namespace deimos
 {
@@ -22,7 +22,7 @@ namespace deimos
         for (uint i = 0; i < size; ++i)
         {
             uint j = (uint)this->tracks[i].getId();
-            Transform local = outPose.getLocalTransform((size_t)j);
+            Transform local    = outPose.getLocalTransform((size_t)j);
             Transform animated = this->tracks[i].sample(local, time, this->looping);
             outPose.setLocalTransform((size_t)j, animated);
         }
@@ -33,57 +33,39 @@ namespace deimos
     {
         if (this->looping)
         {
-            float duration = this->GetDuration();
-            if (duration <= 0.0)
-            {
-                return 0.0;
-            }
-            time = std::fmodf(time - this->startTime, duration);
+            const float duration = this->GetDuration();
+            if (duration <= 0.0f)
+                return 0.0f;
 
-            if (time <= 0.0)
-            {
+            time = std::fmod(time - this->startTime, duration);
+            if (time < 0.0f)
                 time += duration;
-            }
-            time += this->startTime;
+
+            return time + this->startTime;
         }
-        else
-        {
-            if (time < this->startTime)
-            {
-                time = this->startTime;
-            }
-            if (time > this->endTime)
-            {
-                time = this->endTime;
-            }
-        }
+
+        if (time < this->startTime) return this->startTime;
+        if (time > this->endTime)   return this->endTime;
         return time;
     }
 
     void Clip::ReCalculateDuartion()
     {
-        this->startTime = 0.0;
-        this->endTime = 0.0;
+        this->startTime = 0.0f;
+        this->endTime   = 0.0f;
+        bool isSet      = false;
 
-        bool startSet = false;
-        bool endSet = false;
-        uint trackSize = this->tracks.size();
-        for (uint i = 0; i < trackSize; ++i)
+        for (auto &track : this->tracks)
         {
-            float mStartTime = this->tracks[i].getStartTime();
-            float mEndTime = this->tracks[i].getEndTime();
+            if (!track.isValid())
+                continue;
 
-            if (mStartTime < this->startTime || !startSet)
-            {
-                this->startTime = mStartTime;
-                startSet = true;
-            }
+            const float start = track.getStartTime();
+            const float end   = track.getEndTime();
 
-            if (mEndTime > this->endTime || !endSet)
-            {
-                this->endTime = mEndTime;
-                endSet = true;
-            }
+            if (!isSet || start < this->startTime) this->startTime = start;
+            if (!isSet || end   > this->endTime)   this->endTime   = end;
+            isSet = true;
         }
     }
 

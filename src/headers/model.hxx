@@ -7,7 +7,8 @@
 
 #include <filesystem>
 
-struct Node{
+struct Node
+{
     std::string             name{};
     std::vector<uint32_t>   children;
     std::optional<uint32_t> parent    = std::nullopt;
@@ -16,14 +17,20 @@ struct Node{
     deimos::Mat4x4          transform = deimos::Mat4x4::identity();
 };
 
-struct Skin{
-    std::string name;
+struct Skin
+{
+    std::string                 name{};
+    std::vector<uint32_t>       joints;
+    std::vector<deimos::Mat4x4> inverseBindMatrices;
+    std::optional<uint32_t>     skeleton = std::nullopt;
 };
 
 enum class Normalization{
     None,
     UnitSize,
 };
+
+struct MeshRange { uint32_t first = 0; uint32_t count = 0; };
 
 class Model
 {
@@ -47,7 +54,9 @@ private:
     Normalization m_normalize{Normalization::None};
 
     std::vector<Node>         m_nodes;
+    std::vector<Skin>         m_skins;
     std::vector<Mesh>         m_meshes;
+    std::vector<MeshRange>    m_meshRanges;
     std::vector<MaterialId>   m_materials;
     std::vector<deimos::Clip> m_animationClips;
 };
