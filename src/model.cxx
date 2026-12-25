@@ -198,7 +198,7 @@ namespace
 
     template <size_t N, typename AccessorValue, typename TrackType, typename Convert>
     void readTrack(
-        const fastgltf::Asset& asset,
+        const fastgltf::Asset&    asset,
         const fastgltf::Accessor& inputAcc,
         const fastgltf::Accessor& outputAcc,
         TrackType& track,
