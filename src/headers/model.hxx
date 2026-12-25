@@ -49,9 +49,9 @@ public:
     const Normalization normalize() const { return m_normalize; }
 
 private:
-    Core         &m_core;
-    AABB          m_bounds{};
-    Normalization m_normalize{Normalization::None};
+    Core                     &m_core;
+    AABB                      m_bounds{};
+    Normalization             m_normalize{Normalization::None};
 
     std::vector<Node>         m_nodes;
     std::vector<Skin>         m_skins;
