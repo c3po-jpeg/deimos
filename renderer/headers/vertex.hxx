@@ -26,4 +26,13 @@ struct Vertex3D
     static std::vector<VkVertexInputAttributeDescription> getAttributeDescriptions();
 };
 
+struct SkinVertex
+{
+    uint16_t joints[4];
+    float    weights[4];
+
+    static VkVertexInputBindingDescription                getBindingDescription();
+    static std::vector<VkVertexInputAttributeDescription> getAttributeDescriptions();
+};
+
 #endif
