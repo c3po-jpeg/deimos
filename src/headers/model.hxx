@@ -41,12 +41,16 @@ public:
     Model(Core &core, MaterialPool &pool, const std::filesystem::path &path);
     ~Model() = default;
 
+    const std::vector<Node>       &getNodes()         const { return m_nodes; }
+    const std::vector<MeshRange>  &getMeshRanges()    const { return m_meshRanges; }
     const std::vector<Mesh>       &getMeshes()        const { return m_meshes; }
     const std::vector<MaterialId> &getMaterials()     const { return m_materials; }
     std::vector<deimos::Clip>     &getAnimationClips()      { return m_animationClips; }
 
-    const AABB& bounds()            const { return m_bounds; }
-    const Normalization normalize() const { return m_normalize; }
+    const AABB&          bounds()          const { return m_bounds; }
+    const Normalization  normalize()       const { return m_normalize; }
+
+    const deimos::Mat4x4 globalTransform(size_t n) const;
 
 private:
     Core                     &m_core;

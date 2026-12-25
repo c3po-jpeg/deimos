@@ -393,8 +393,24 @@ Model::Model(Core &core)
 Model::Model(Core &core, const MeshData &data, MaterialId material)
     : m_core(core)
 {   
+    m_meshRanges.push_back({.first = 0, .count = 1});
+    m_nodes.push_back(Node{.meshIndex = 0u, .transform = deimos::Mat4x4::identity()});
     m_meshes.emplace_back(core, data, material);
     m_materials.push_back(material);
+}
+
+const deimos::Mat4x4 Model::globalTransform(size_t n) const
+{
+    deimos::Mat4x4 result = m_nodes[n].transform;
+    
+    while(m_nodes[n].parent.has_value())
+    {
+        size_t parent = static_cast<size_t>(*m_nodes[n].parent);
+        result        = m_nodes[parent].transform * result;
+        n             = parent;
+    }
+
+    return result;
 }
 
 Model::Model(Core &core, MaterialPool &pool, const std::filesystem::path &path)
@@ -469,10 +485,6 @@ Model::Model(Core &core, MaterialPool &pool, const std::filesystem::path &path)
         m_meshRanges.push_back(range);
     }
 
-    for(const auto &mesh : meshes)
-        for( const auto& vert: mesh.vertices)
-            m_bounds.expand(vert.pos);
-    
     m_normalize = Normalization::UnitSize;
 
     m_nodes.resize(asset.nodes.size(), Node{});
@@ -485,7 +497,22 @@ Model::Model(Core &core, MaterialPool &pool, const std::filesystem::path &path)
 
     for (auto &skin: asset.skins)
         m_skins.push_back(readSkin(asset, skin));
-    
+
+    for (size_t n = 0; n < m_nodes.size(); ++n)
+    {
+        if (!m_nodes[n].meshIndex) continue;
+
+        const auto global = globalTransform(n);
+        const MeshRange r = m_meshRanges[*m_nodes[n].meshIndex];
+
+        for (size_t i = r.first; i < r.first + r.count; ++i)
+            for (const auto &v : meshes[i].vertices)
+            {
+                const auto p = global * deimos::Vec4f(v.pos.x, v.pos.y, v.pos.z, 1.0f);
+                m_bounds.expand(deimos::Vec3f(p.x, p.y, p.z));
+            }
+    }
+
     for (auto &animation: asset.animations)
         m_animationClips.push_back(readClip(asset, animation));
 
