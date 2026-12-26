@@ -84,7 +84,7 @@ void Application::initializeVulkan()
 
     // ---- Pipeline -------------------------------------------------------
     Shader vertShader(*m_core, "build/shaders/shader.vert.spv");
-    Shader fragShader(*m_core, "build/shaders/shader.frag.spv");
+    Shader fragShader(*m_core, "build/shaders/pbr.frag.spv");
 
     VkPushConstantRange pushRange{};
     pushRange.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
@@ -285,8 +285,8 @@ void Application::debugWindow(float deltaTime)
 {
     ImGui::Begin("Debug");
     ImGui::Text("Frame time: %.3f ms", deltaTime * 1000.0f);
-    /* ImGui::Text("FPS: %.1f", 1.0f / deltaTime);
-    ImGui::Text("t1 - t0: %d", t1 - t0);
+    ImGui::Text("FPS: %.1f", 1.0f / deltaTime);
+    /*ImGui::Text("t1 - t0: %d", t1 - t0);
     ImGui::Text("t2 - t1: %d", t2 - t1);
     ImGui::Text("t3 - t2: %d", t3 - t2); */
     ImGui::End();
