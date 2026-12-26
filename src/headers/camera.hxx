@@ -68,7 +68,7 @@ public:
     // ---- Accessors ---------------------------------------------------------
     deimos::Vec3f getPosition() const { return m_position; }
     deimos::Vec3f getFront()    const { return m_front;    }
-    float    getFov()           const { return m_fovDeg;   }
+    float         getFov()      const { return m_fovDeg;   }
 
 private:
     // World-space state
