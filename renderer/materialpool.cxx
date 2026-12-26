@@ -17,28 +17,34 @@ MaterialPool::MaterialPool(Core &core, uint32_t capacity)
     const VkDeviceSize align = props.limits.minUniformBufferOffsetAlignment;
     m_stride                 = (sizeof(MaterialUBO) + align - 1) / align * align;
 
-    VkDescriptorSetLayoutBinding binding{};
-    binding.binding         = 0;
-    binding.descriptorType  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-    binding.descriptorCount = 1;
-    binding.stageFlags      = VK_SHADER_STAGE_FRAGMENT_BIT;
+    VkDescriptorSetLayoutBinding bindings[2]{};
+    bindings[0].binding         = 0;
+    bindings[0].descriptorType  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+    bindings[0].descriptorCount = 1;
+    bindings[0].stageFlags      = VK_SHADER_STAGE_FRAGMENT_BIT;
+
+    bindings[1].binding         = 1;
+    bindings[1].descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+    bindings[1].descriptorCount = 1;
+    bindings[1].stageFlags      = VK_SHADER_STAGE_FRAGMENT_BIT;
 
     VkDescriptorSetLayoutCreateInfo layoutInfo{};
     layoutInfo.sType        = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-    layoutInfo.bindingCount = 1;
-    layoutInfo.pBindings    = &binding;
+    layoutInfo.bindingCount = 2;
+    layoutInfo.pBindings    = bindings;
 
     if (vkCreateDescriptorSetLayout(device, &layoutInfo, nullptr, &m_layout) != VK_SUCCESS)
         throw std::runtime_error("MaterialPool: vkCreateDescriptorSetLayout failed!");
 
-    VkDescriptorPoolSize poolSize{};
-    poolSize.type            = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-    poolSize.descriptorCount = capacity;
+    const VkDescriptorPoolSize poolSizes[2] = {
+        {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, capacity},
+        {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, capacity}
+    };
 
     VkDescriptorPoolCreateInfo poolInfo{};
     poolInfo.sType         = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-    poolInfo.poolSizeCount = 1;
-    poolInfo.pPoolSizes    = &poolSize;
+    poolInfo.poolSizeCount = 2;
+    poolInfo.pPoolSizes    = poolSizes;
     poolInfo.maxSets       = capacity;
 
     if (vkCreateDescriptorPool(device, &poolInfo, nullptr, &m_pool) != VK_SUCCESS)
@@ -82,6 +88,10 @@ MaterialPool::MaterialPool(Core &core, uint32_t capacity)
     }
     vkUpdateDescriptorSets(device, capacity, writes.data(), 0, nullptr);
 
+    createSampler();
+    const uint8_t white[4] = {255, 255, 255, 255};
+    addTexture(white, 1, 1);
+
     this->create(Material{}.toUBO());
 
 }
@@ -93,13 +103,54 @@ MaterialPool::~MaterialPool()
     vkDestroyDescriptorSetLayout(m_core.getDevice(), m_layout, nullptr);
 }
 
-MaterialId MaterialPool::create(const MaterialUBO &ubo)
+void MaterialPool::createSampler()
+{
+    VkSamplerCreateInfo info{};
+    info.sType        = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
+    info.magFilter    = VK_FILTER_LINEAR;
+    info.minFilter    = VK_FILTER_LINEAR;
+    info.mipmapMode   = VK_SAMPLER_MIPMAP_MODE_LINEAR; // blend between mip levels
+    info.addressModeU = VK_SAMPLER_ADDRESS_MODE_REPEAT;
+    info.addressModeV = VK_SAMPLER_ADDRESS_MODE_REPEAT;
+    info.addressModeW = VK_SAMPLER_ADDRESS_MODE_REPEAT;
+    info.maxLod       = VK_LOD_CLAMP_NONE;             // allow every level
+
+    if (vkCreateSampler(m_core.getDevice(), &info, nullptr, &m_sampler) != VK_SUCCESS)
+        throw std::runtime_error("MaterialPool: vkCreateSampler failed!");
+}
+
+TextureId MaterialPool::addTexture(const void *rgba, uint32_t w, uint32_t h)
+{
+    m_textures.push_back(std::make_unique<Texture>(m_core, rgba, w, h));
+    return static_cast<TextureId>(m_textures.size() - 1);
+}
+
+void MaterialPool::writeTexture(MaterialId m_id, TextureId t_id)
+{
+    VkDescriptorImageInfo image{};
+    image.sampler     = m_sampler;
+    image.imageView   = m_textures.at(t_id)->getView();
+    image.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+
+    VkWriteDescriptorSet write{};
+    write.sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+    write.dstSet          = m_sets[m_id];
+    write.dstBinding      = 1;
+    write.descriptorCount = 1;
+    write.descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+    write.pImageInfo      = &image;
+
+    vkUpdateDescriptorSets(m_core.getDevice(), 1, &write, 0, nullptr);
+}
+
+MaterialId MaterialPool::create(const MaterialUBO &ubo, TextureId baseColor)
 {
     if (m_next >= m_capacity)
         throw std::runtime_error("MaterialPool: out of material slots (raise the capacity)");
 
     const MaterialId id = m_next++;
     this->update(id, ubo);
+    this->writeTexture(id, baseColor);
     return id;
 }
 

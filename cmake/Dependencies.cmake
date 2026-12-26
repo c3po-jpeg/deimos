@@ -102,3 +102,21 @@ if(TARGET fastgltf_simdjson
    AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(fastgltf_simdjson PRIVATE -Wno-undef)
 endif()
+# ---------------------------------------------------------------------------
+# stb_image
+# ---------------------------------------------------------------------------
+FetchContent_Declare(
+    stb
+    GIT_REPOSITORY https://github.com/nothings/stb.git
+    GIT_TAG 6b5799bae8a1fe3792691ef4b72ae26434c3e799
+    GIT_SHALLOW FALSE
+)
+
+FetchContent_MakeAvailable(stb)
+
+add_library(stb_image INTERFACE)
+
+target_include_directories(stb_image
+    SYSTEM INTERFACE
+        ${stb_SOURCE_DIR}
+)
