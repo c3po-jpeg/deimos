@@ -20,6 +20,7 @@ target_link_libraries(deimos
         deimos_renderer
         Jolt::Jolt
         imgui
+        stb_image
         fastgltf::fastgltf
 )
 

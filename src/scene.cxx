@@ -41,40 +41,40 @@ void Scene::initializeLight()
 
 BuiltShape Scene::build(const BoxDesc &b, std::optional<deimos::Color3f> col, MaterialId mat)
 {
-    auto box = PrimitiveGenerator::generateBox(0.5f, col);
-    auto model = std::make_unique<Model>(m_core, box, mat);
+    auto box           = PrimitiveGenerator::generateBox(0.5f, col);
+    auto model         = std::make_unique<Model>(m_core, box, mat);
     deimos::Vec3f half = b.size * 0.5f;
 
     return BuiltShape{
-        .model = std::move(model), 
+        .model    = std::move(model), 
         .collider = BoxCollider{half},
-        .scale = b.size};
+        .scale    = b.size};
 }
 
 BuiltShape Scene::build(const SphereDesc &desc, std::optional<deimos::Color3f> col, MaterialId mat)
 {
     auto sphere = PrimitiveGenerator::generateCubeSphere(1.0f, desc.subdivisions, col);
-    auto model = std::make_unique<Model>(m_core, sphere, mat);
+    auto model  = std::make_unique<Model>(m_core, sphere, mat);
 
     return BuiltShape{
-        .model = std::move(model), 
+        .model    = std::move(model), 
         .collider = SphereCollider{desc.radius},
-        .scale = deimos::Vec3f(desc.radius)};
+        .scale    = deimos::Vec3f(desc.radius)};
 }
 
 BuiltShape Scene::build(const ModelDesc &m, std::optional<deimos::Color3f>, MaterialId/*unused: glTF brings its own*/)
 {
-    auto model = std::make_unique<Model>(m_core, m_material, m.path);
-    const deimos::Vec3f half = model->bounds().normalize().size() *  0.5f * m.size;
+    auto                model = std::make_unique<Model>(m_core, m_material, m.path);
+    const deimos::Vec3f half  = model->bounds().normalize().size() *  0.5f * m.size;
     return BuiltShape{
-        .model = std::move(model), 
+        .model    = std::move(model), 
         .collider = BoxCollider{half},
-        .scale = deimos::Vec3f(m.size)};
+        .scale    = deimos::Vec3f(m.size)};
 }
 
 void Scene::spawn(const SpawnDesc &d)
 {
-    MaterialId mat = m_material.create(d.material.toUBO());
+    MaterialId mat = m_material.create(d.material.toUBO(), d.material.texture);
 
     BuiltShape built = std::visit(
         [&](const auto &shape) { return this->build(shape, d.col, mat); }, d.shape);

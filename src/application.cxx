@@ -84,7 +84,7 @@ void Application::initializeVulkan()
 
     // ---- Pipeline -------------------------------------------------------
     Shader vertShader(*m_core, "build/shaders/shader.vert.spv");
-    Shader fragShader(*m_core, "build/shaders/pbr.frag.spv");
+    Shader fragShader(*m_core, "build/shaders/toon.frag.spv");
 
     VkPushConstantRange pushRange{};
     pushRange.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;

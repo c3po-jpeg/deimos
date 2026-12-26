@@ -2,6 +2,7 @@
 #include "headers/application.hxx"
 #include "headers/scene.hxx"
 #include "headers/physicsWorld.hxx"
+#include "../renderer/headers/patterns.hxx"
 
 int main(void /* int argc, char *argv[] */)
 {
@@ -16,6 +17,13 @@ int main(void /* int argc, char *argv[] */)
         Scene scene(app.getCore(), app.getMaterialPool(), WINDOW_WIDTH, WINDOW_HEIGHT);
         //app.toggleWireframe(); // Start in wireframe mode for debugging
 
+        // make each pattern once and reuse its id
+        const TextureId floorGrid = Patterns::grid(
+            app.getMaterialPool(), {231, 231, 231, 255}, {170, 170, 170, 255});
+        
+        const TextureId checkered = Patterns::checker(
+            app.getMaterialPool(), {231, 231, 100, 255}, {231, 100, 100, 255});
+
         for (int i = 0; i <= 12; i++)
         {
             float z = -6.0 + float(i);
@@ -28,7 +36,7 @@ int main(void /* int argc, char *argv[] */)
 
                     auto desc     = SpawnDesc{
                         .shape    = SphereDesc{.radius = 0.5f, .subdivisions = 10},
-                        .material = Material::rubber({1.0f, 1.0f, 1.0f}),
+                        .material = Material::textured(checkered, 2),
                         .position = {x, y, z},
                     };
                     scene.spawn(desc);
@@ -49,7 +57,7 @@ int main(void /* int argc, char *argv[] */)
         // bottom
         auto desc = SpawnDesc{
             .shape    = BoxDesc{{200.0f, 1.0f, 200.0f}},
-            .material = Material::checker({0.8f, 0.8f, 0.8f}, {0.4, 0.4, 0.4}, 80),
+            .material = Material::textured(floorGrid, 40.0f),
             .col      = std::make_optional<deimos::Color3f>({1.0f, 1.0f, 1.0f}),
             .position = {0.0f, -5.0f, 0.0f},
             .physics  = {.kind = BodyKind::Static}};

@@ -37,15 +37,7 @@ MeshData PrimitiveGenerator::generateBox(
     MeshData out;
     float s = size;
 
-    // Per-face colors (used when m_color == std::nullopt)
-    const std::array<deimos::Vec3f, 6> faceColors = {{
-        {0.9f, 0.2f, 0.3f}, // +X  red
-        {0.2f, 0.3f, 0.8f}, // -X  blue
-        {0.3f, 0.8f, 0.1f}, // +Y  green
-        {0.9f, 0.8f, 0.1f}, // -Y  yellow
-        {0.7f, 0.0f, 0.9f}, // +Z  orange
-        {0.2f, 0.8f, 0.9f}, // -Z  purple
-    }};
+    const deimos::Vec3f c = color.value_or(deimos::Vec3f(1.0f));
 
     const bool useUniform = color.has_value();
 
@@ -97,7 +89,6 @@ MeshData PrimitiveGenerator::generateBox(
     for (uint32_t f = 0; f < 6; ++f)
     {
         const auto &face = faces[f];
-        const deimos::Vec3f c = useUniform ? color.value() : faceColors[f];
         const uint32_t base = static_cast<uint32_t>(out.vertices.size());
 
         for (uint32_t v = 0; v < 4; ++v)
@@ -124,17 +115,8 @@ MeshData PrimitiveGenerator::generateCubeSphere(
 {
     MeshData out;
 
-    std::array<deimos::Vec3f, 3> faceColors = {{
-        {0.9f, 0.1f, 0.2f},  //  red
-        {0.2f, 0.3f, 0.8f},  //  blue
-        {0.9f, 0.8f, 0.1f},  //  yellow
-    }};
-
-    if (c.has_value())
-    {
-        for(auto &color: faceColors)
-            color = c.value();
-    }
+    // white unless a tint is asked for
+    const deimos::Vec3f tint = c.value_or(deimos::Vec3f(1.0f));
 
     const float step = 2.0f / (float)subdivisions;
     //  ________
@@ -181,17 +163,17 @@ MeshData PrimitiveGenerator::generateCubeSphere(
     
     std::vector<Vertex3D> faces[6] = {
         // +Z face
-        subDivideFace({-1.0, 1.0, 1.0}, {step , 0.0, 0.0}, {0.0,-step, 0.0}, faceColors[0]),
+        subDivideFace({-1.0, 1.0, 1.0}, {step , 0.0, 0.0}, {0.0,-step, 0.0}, tint),
         // -Z face
-        subDivideFace({1.0, 1.0,-1.0},  {-step, 0.0, 0.0}, {0.0,-step, 0.0}, faceColors[0]),
+        subDivideFace({1.0, 1.0,-1.0},  {-step, 0.0, 0.0}, {0.0,-step, 0.0}, tint),
         // +Y face
-        subDivideFace({-1.0, 1.0,-1.0}, {step , 0.0, 0.0}, {0.0, 0.0, step}, faceColors[1]),
+        subDivideFace({-1.0, 1.0,-1.0}, {step , 0.0, 0.0}, {0.0, 0.0, step}, tint),
         // -Y face
-        subDivideFace({1.0,-1.0,-1.0},  {-step, 0.0, 0.0}, {0.0, 0.0, step}, faceColors[1]),
+        subDivideFace({1.0,-1.0,-1.0},  {-step, 0.0, 0.0}, {0.0, 0.0, step}, tint),
         // +X face
-        subDivideFace({1.0, 1.0, 1.0},  {0.0, 0.0,-step},  {0.0,-step, 0.0}, faceColors[2]),
+        subDivideFace({1.0, 1.0, 1.0},  {0.0, 0.0,-step},  {0.0,-step, 0.0}, tint),
         // -X face
-        subDivideFace({-1.0, 1.0,-1.0}, {0.0, 0.0, step},  {0.0,-step, 0.0}, faceColors[2])
+        subDivideFace({-1.0, 1.0,-1.0}, {0.0, 0.0, step},  {0.0,-step, 0.0}, tint)
     };
 
     // index generation

@@ -98,7 +98,7 @@ MaterialPool::MaterialPool(Core &core, uint32_t capacity)
 
 MaterialPool::~MaterialPool()
 {
-
+    vkDestroySampler(m_core.getDevice(), m_sampler, nullptr);
     vkDestroyDescriptorPool(m_core.getDevice(), m_pool, nullptr);
     vkDestroyDescriptorSetLayout(m_core.getDevice(), m_layout, nullptr);
 }

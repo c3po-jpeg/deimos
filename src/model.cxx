@@ -6,6 +6,9 @@
 #include <fastgltf/tools.hpp>
 #include <fastgltf/types.hpp>
 
+#define STB_IMAGE_IMPLEMENTATION
+#include <stb_image.h>
+
 namespace
 {
     void generateNormals(MeshData &m)
@@ -124,6 +127,45 @@ namespace
             .roughness = pbr.roughnessFactor,
             .metallic  = pbr.metallicFactor,
         };
+    }
+
+    TextureId loadTexture(const fastgltf::Asset &asset, const fastgltf::Image &image, MaterialPool &pool)
+    {
+        TextureId id = WHITE_TEXTURE;
+
+        auto decode = [&](const std::byte *data, std::size_t size)
+        {
+            int w = 0, h =0, channels = 0;
+            stbi_uc *pixels = stbi_load_from_memory(
+                reinterpret_cast<const stbi_uc *>(data), static_cast<int>(size),
+                &w, &h,&channels, STBI_rgb_alpha);
+
+            if(!pixels)
+            {
+                std::cerr << "Failed to decode image: " << stbi_failure_reason() << '\n';
+                return;
+            }
+
+            id = pool.addTexture(pixels, static_cast<uint32_t>(w), static_cast<uint32_t>(h));
+            stbi_image_free(pixels);
+        };
+
+        std::visit(
+            [&](const auto &source)
+            {
+                if constexpr (requires { source.bufferViewIndex; })
+                {
+                    auto bytes = fastgltf::DefaultBufferDataAdapter{}(asset, source.bufferViewIndex);
+                    decode(bytes.data(), bytes.size());
+                }
+                else if constexpr (requires { source.bytes.data(); })
+                {
+                    decode(reinterpret_cast<const std::byte *>(source.bytes.data()), source.bytes.size());
+                }
+            },
+            image.data);
+
+        return id;
     }
 
     Node readNode(const fastgltf::Node &node)
@@ -459,8 +501,26 @@ Model::Model(Core &core, MaterialPool &pool, const std::filesystem::path &path)
     std::vector<MaterialId> materials;
 
     m_materials.reserve(asset.materials.size());
+    
+    // several materials can share one image, so upload each image once
+    std::vector<std::optional<TextureId>> loaded(asset.images.size());
     for (auto &gm : asset.materials)
-        m_materials.push_back(pool.create(readMaterial(gm).toUBO()));
+    {
+        TextureId baseColor = WHITE_TEXTURE;
+
+        // material -> texture -> image
+        if (const auto &info = gm.pbrData.baseColorTexture; info.has_value())
+        {
+            if (const auto &imageIndex = asset.textures[info->textureIndex].imageIndex; imageIndex.has_value())
+            {
+                auto &slot = loaded[*imageIndex];
+                if (!slot)
+                    slot = loadTexture(asset, asset.images[*imageIndex], pool);
+                baseColor = *slot;
+            }
+        }
+        m_materials.push_back(pool.create(readMaterial(gm).toUBO(), baseColor));
+    }
 
     m_meshRanges.reserve(asset.meshes.size());
 
