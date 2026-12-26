@@ -79,8 +79,11 @@ void main() {
     color += vec3(0.25) * smoothstep(0.5, 0.55, spec) * band * (1.0 - mat.roughness);
 
 
-    float rim = 1.0 - max(dot(N, V), 0.0);
-    color += albedo * 0.3 * smoothstep(0.65, 0.70, rim) * band;
+    /* float rim = 1.0 - max(dot(N, V), 0.0);
+    color += albedo * 0.3 * smoothstep(0.65, 0.70, rim) * band; */
+    float rim    = 1.0 - max(dot(N, V), 0.0);
+    float notTop = 1.0 - smoothstep(0.8, 0.95, N.y);
+    color += albedo * 0.3 * smoothstep(0.65, 0.70, rim) * band * notTop;
 
     outColor = vec4(color, 1.0);
 

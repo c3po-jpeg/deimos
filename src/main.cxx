@@ -19,7 +19,7 @@ int main(void /* int argc, char *argv[] */)
 
         // make each pattern once and reuse its id
         const TextureId floorGrid = Patterns::grid(
-            app.getMaterialPool(), {231, 231, 231, 255}, {170, 170, 170, 255});
+            app.getMaterialPool(), {255, 255, 255, 255}, {170, 170, 170, 255});
         
         const TextureId checkered = Patterns::checker(
             app.getMaterialPool(), {231, 231, 100, 255}, {231, 100, 100, 255});
@@ -47,7 +47,7 @@ int main(void /* int argc, char *argv[] */)
         // model loading
         scene.spawn(SpawnDesc{
             .shape    = ModelDesc{
-                .path = "models/alien/Alien.gltf", 
+                .path = "models/robot/scene.gltf", 
                 .size = 4.0f},
             .position = {0.0f, 1.0f, -2.0f},
             .physics  = {.kind = BodyKind::Static} 

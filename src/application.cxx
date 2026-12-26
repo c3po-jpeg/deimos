@@ -294,7 +294,7 @@ void Application::debugWindow(float deltaTime)
 
 void Application::renderFrame(Scene &scene)
 {
-    m_renderer->clearColor(0.01, 0.35, 0.601);
+    m_renderer->clearColor(0.01, 0.01, 0.01);
 
     // Compute light space matrix
     auto light = scene.getLight();
