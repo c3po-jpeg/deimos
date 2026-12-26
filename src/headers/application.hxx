@@ -96,7 +96,7 @@ private:
     void handleInput(Scene &scene, float deltaTime);
     void updateScene(Scene &scene, float deltaTime);
     void renderFrame(Scene &scene);
-    void recreateSwapchain();
+    bool recreateSwapchain();
 };
 
 #endif

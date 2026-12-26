@@ -3,6 +3,7 @@
 
 #include <SDL3/SDL.h>
 #include <vulkan/vulkan.h>
+#include <optional>
 #include <vector>
 
 class Core;
@@ -65,7 +66,7 @@ public:
 
     // ----- Frame lifecycle ---------------------------------------------------
     // Returns the swapchain image index to use for this frame.
-    uint32_t getFrame(VkSwapchainKHR swapchain, VkExtent2D extent);
+    std::optional<uint32_t> getFrame(VkSwapchainKHR swapchain, VkExtent2D extent);
 
     // Opens the command buffer and starts the render pass.
     void beginRecording();
@@ -98,7 +99,7 @@ public:
     void endRecording();
 
     // Submits and presents the current frame.
-    void presentFrame(VkSwapchainKHR swapchain, uint32_t imageIndex);
+    bool presentFrame(VkSwapchainKHR swapchain, uint32_t imageIndex);
 
 
 };

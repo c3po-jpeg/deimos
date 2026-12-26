@@ -44,19 +44,23 @@ Renderer::~Renderer()
 }
 
 
-uint32_t Renderer::getFrame(VkSwapchainKHR swapchain, VkExtent2D extent)
+std::optional<uint32_t> Renderer::getFrame(VkSwapchainKHR swapchain, VkExtent2D extent)
 {
     VkDevice device = m_core.getDevice();
-
     vkWaitForFences(device, 1, &m_inFlightFences[m_currentFrame], VK_TRUE, UINT64_MAX);
-    vkResetFences(device, 1, &m_inFlightFences[m_currentFrame]);
 
     uint32_t imageIndex = 0;
-    vkAcquireNextImageKHR(
+    VkResult result = vkAcquireNextImageKHR(
         device, swapchain, UINT64_MAX,
-        m_imageAvailableSemaphores[m_currentFrame],
-        VK_NULL_HANDLE, &imageIndex);
+        m_imageAvailableSemaphores[m_currentFrame], VK_NULL_HANDLE, &imageIndex);
 
+    if (result == VK_ERROR_OUT_OF_DATE_KHR)
+        return std::nullopt;
+    if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR)
+        throw std::runtime_error("Renderer: vkAcquireNextImageKHR failed!");
+
+    // reset only once we know we will submit, or the next wait hangs
+    vkResetFences(device, 1, &m_inFlightFences[m_currentFrame]);
     return imageIndex;
 }
 
@@ -179,7 +183,7 @@ void Renderer::endRecording()
         throw std::runtime_error("Renderer: vkEndCommandBuffer failed!");
 }
 
-void Renderer::presentFrame(VkSwapchainKHR swapchain, uint32_t imageIndex)
+bool Renderer::presentFrame(VkSwapchainKHR swapchain, uint32_t imageIndex)
 {
     VkSemaphore          waitSemaphores[]   = {m_imageAvailableSemaphores[m_currentFrame]};
     VkPipelineStageFlags waitStages[]       = {VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT};
@@ -207,9 +211,14 @@ void Renderer::presentFrame(VkSwapchainKHR swapchain, uint32_t imageIndex)
     presentInfo.pSwapchains        = &swapchain;
     presentInfo.pImageIndices      = &imageIndex;
 
-    vkQueuePresentKHR(m_core.getPresentQueue(), &presentInfo);
-
+    VkResult result = vkQueuePresentKHR(m_core.getPresentQueue(), &presentInfo);
     m_currentFrame = (m_currentFrame + 1) % MAX_FRAMES_IN_FLIGHT;
+
+    if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR)
+        return false;
+    if (result != VK_SUCCESS)
+        throw std::runtime_error("Renderer: vkQueuePresentKHR failed!");
+    return true;
 }
 // =============================================================================
 // Private setup

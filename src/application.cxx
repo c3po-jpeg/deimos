@@ -186,7 +186,7 @@ void Application::run(Scene &scene)
         // Handle window resize if needed
         if (m_windowResized)
         {
-            recreateSwapchain();
+            if (!recreateSwapchain()) { SDL_Delay(50); continue; }
             m_windowResized = false;
         }
 
@@ -227,8 +227,8 @@ bool Application::pollEvents()
 
         case SDL_EVENT_WINDOW_RESIZED:
         {
-            m_width  = event.window.data1;
-            m_height = event.window.data2;
+            m_width         = event.window.data1;
+            m_height        = event.window.data2;
             m_windowResized = true;
             std::cout << "Window resized to: " << m_width << "x" << m_height << std::endl;
         }
@@ -301,7 +301,8 @@ void Application::renderFrame(Scene &scene)
     light.lightSpaceMatrix = m_shadowMap->computeLightSpaceMatrix(deimos::Vec3f(light.direction.x, light.direction.y, light.direction.z));
 
     t0 = SDL_GetPerformanceCounter();
-    uint32_t frameIndex = m_renderer->getFrame(m_swapchain->getHandle(), m_swapchain->getExtent());
+    auto frameIndex = m_renderer->getFrame(m_swapchain->getHandle(), m_swapchain->getExtent());
+    if (!frameIndex) { m_windowResized = true; return; }
     t1 = SDL_GetPerformanceCounter();
 
     m_renderer->beginRecording();
@@ -320,7 +321,7 @@ void Application::renderFrame(Scene &scene)
 
     // ---- Main render pass
     {
-        m_renderer->beginRenderPass(m_renderPass->getHandle(), frameIndex, m_swapchain->getExtent());
+        m_renderer->beginRenderPass(m_renderPass->getHandle(), *frameIndex, m_swapchain->getExtent());
 
         if (m_wireframeMode)
         {
@@ -352,62 +353,27 @@ void Application::renderFrame(Scene &scene)
     m_renderer->endRecording();
 
     t2 = SDL_GetPerformanceCounter();
-    m_renderer->presentFrame(m_swapchain->getHandle(), frameIndex);
+    if (!m_renderer->presentFrame(m_swapchain->getHandle(), *frameIndex))
+    m_windowResized = true;
     t3 = SDL_GetPerformanceCounter();
 }
 
-void Application::recreateSwapchain()
+bool Application::recreateSwapchain()
 {
-    // Wait for device to idle before recreating resources
+    int w = 0, h = 0;
+    SDL_GetWindowSizeInPixels(m_window, &w, &h);
+    if (w == 0 || h == 0)
+        return false; // minimised: try again later
+
+    m_width  = w;
+    m_height = h;
     vkDeviceWaitIdle(m_core->getDevice());
 
-    // MaterialDescriptor::destroyLayout(m_core->getDevice());
+    m_renderer.reset();   // framebuffers and semaphores
+    m_swapchain.reset();  // images and depth buffer
+    m_swapchain = std::make_unique<Swapchain>(*m_core, m_window);
 
-    // Destroy resources that depend on swapchain in reverse order
-    m_renderer.reset();
-    m_pipeline.reset();
-    // m_globalDescriptor.reset();
-    m_renderPass.reset();
-    m_swapchain.reset();
-
-    // Recreate swapchain and dependent resources
-    m_swapchain  = std::make_unique<Swapchain>(*m_core, m_window);
-    m_renderPass = std::make_unique<RenderPass>(*m_core, m_swapchain->getFormat(), m_swapchain->getDepthFormat());
-
-    // ---- Pipeline -------------------------------------------------------
-    Shader vertShader(*m_core, "build/shaders/shader.vert.spv");
-    Shader fragShader(*m_core, "build/shaders/shader.frag.spv");
-
-    VkPushConstantRange pushRange{};
-    pushRange.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
-    pushRange.offset     = 0;
-    pushRange.size       = sizeof(deimos::Mat4x4);
-
-    auto attribDescs = Vertex3D::getAttributeDescriptions();
-
-    PipelineConfig pipelineConfig{
-        .core                  = *m_core,
-        .renderPass            = m_renderPass->getHandle(),
-        .swapChainExtent       = m_swapchain->getExtent(),
-        .vertShader            = &vertShader,
-        .fragShader            = &fragShader,
-        .globalDescLayout      = m_globalDescriptor->getLayout(),
-        .materialDescLayout    = m_materialPool->getLayout(),
-        .bindingDescriptions   = {Vertex3D::getBindingDescription()},
-        .attributeDescriptions = {attribDescs.begin(), attribDescs.end()},
-        .pushConstantRanges    = {pushRange},
-    };
-    m_pipeline = std::make_unique<Pipeline>(pipelineConfig);
-
-    // ---- Wireframe Pipeline
-    // -------------------------------------------------------
-
-    pipelineConfig.wireframe = true;
-    pipelineConfig.topology  = VK_PRIMITIVE_TOPOLOGY_LINE_LIST;
-    m_wireframePipeline      = std::make_unique<Pipeline>(pipelineConfig);
-
-    // ---- Renderer -------------------------------------------------------
-    RendererConfig rendererConfig{
+    RendererConfig config{
         .core                = *m_core,
         .renderPass          = m_renderPass->getHandle(),
         .swapChainExtent     = m_swapchain->getExtent(),
@@ -415,8 +381,6 @@ void Application::recreateSwapchain()
         .depthImageView      = m_swapchain->getDepthView(),
         .globalDescriptor    = *m_globalDescriptor,
         .materialPool        = *m_materialPool};
-        
-    m_renderer = std::make_unique<Renderer>(rendererConfig);
-
-    std::cout << "Swapchain recreated for new size: " << m_width << "x" << m_height << std::endl;
+    m_renderer = std::make_unique<Renderer>(config);
+    return true;
 }
