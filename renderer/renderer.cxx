@@ -44,7 +44,7 @@ Renderer::~Renderer()
 }
 
 
-std::optional<uint32_t> Renderer::getFrame(VkSwapchainKHR swapchain, VkExtent2D extent)
+std::optional<uint32_t> Renderer::getFrame(VkSwapchainKHR swapchain)
 {
     VkDevice device = m_core.getDevice();
     vkWaitForFences(device, 1, &m_inFlightFences[m_currentFrame], VK_TRUE, UINT64_MAX);
@@ -160,6 +160,9 @@ void Renderer::draw(const RenderJob &drawable, const Pipeline &pipeline)
     VkDeviceSize offsets[] = {0};
     vkCmdBindVertexBuffers(cmd, 0, 1, buffers, offsets);
 
+    if (drawable.skinBuffer != VK_NULL_HANDLE)
+        vkCmdBindVertexBuffers(cmd, 1, 1, &drawable.skinBuffer, offsets);
+
     if(drawable.indexCount > 0)
     {
         vkCmdBindIndexBuffer(cmd, drawable.indexBuffer, 0, VK_INDEX_TYPE_UINT32);
@@ -167,7 +170,7 @@ void Renderer::draw(const RenderJob &drawable, const Pipeline &pipeline)
     }
     else
     {
-    vkCmdDraw(cmd, static_cast<uint32_t>(drawable.vertexCount), 1, 0, 0);
+        vkCmdDraw(cmd, static_cast<uint32_t>(drawable.vertexCount), 1, 0, 0);
     }
 }
 

@@ -13,10 +13,11 @@ struct ShadowMapPushConstants{
     deimos::Mat4x4 lightSpaceMatrix;
 };
 
-ShadowMap::ShadowMap(Core &core, uint32_t resolution)
+ShadowMap::ShadowMap(Core &core, VkDescriptorSetLayout jointLayout, uint32_t resolution)
     : m_core(core),
       m_extent{resolution, resolution}
 {
+    m_jointLayout = jointLayout;
     // Depth texture -- same format as the depth buffer, OPTIMAL tiling,
     // SAMPLED usage added so the fragment shader can read it in the main pass.
     TextureConfig cfg{};
@@ -133,6 +134,15 @@ void ShadowMap::createPipeline(){
     };
 
     m_pipeline = std::make_unique<Pipeline>(shadowConfig);
+
+    // skinned version: second vertex buffer, joint matrices in set 0
+    Shader skinnedShader(m_core, "build/shaders/shadow_skinned.vert.spv");
+    shadowConfig.vertShader       = &skinnedShader;
+    shadowConfig.globalDescLayout = m_jointLayout; // first layout, so it becomes set 0
+    shadowConfig.bindingDescriptions.push_back(SkinVertex::getBindingDescription());
+    for (const auto &attribute : SkinVertex::getAttributeDescriptions())
+        shadowConfig.attributeDescriptions.push_back(attribute);
+    m_skinnedPipeline = std::make_unique<Pipeline>(shadowConfig);
 }
 
 void ShadowMap::createFramebuffer()
@@ -244,26 +254,37 @@ void ShadowMap::beginRenderpass(VkCommandBuffer cmd)
     scissor.offset = {0, 0};
     scissor.extent = m_extent;
     vkCmdSetScissor(cmd, 0, 1, &scissor);
-
-    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_pipeline->getHandle());
 }
 
-void ShadowMap::drawShadow(VkCommandBuffer cmd, const RenderJob &drawable, const deimos::Mat4x4 &lightSpaceMatrix)
+void ShadowMap::drawShadow(VkCommandBuffer cmd, const RenderJob &drawable, const deimos::Mat4x4 &lightSpaceMatrix,
+                           VkDescriptorSet jointSet, uint32_t jointOffset)
 {
+    const bool skinned       = drawable.palette != nullptr;
+    const Pipeline &pipeline = skinned ? *m_skinnedPipeline : *m_pipeline;
+    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.getHandle());
+
+    if (skinned)
+    {
+        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.getLayout(),
+                                0, 1, &jointSet, 1, &jointOffset);
+        const VkDeviceSize zero = 0;
+        vkCmdBindVertexBuffers(cmd, 1, 1, &drawable.skinBuffer, &zero);
+    }
+
     ShadowMapPushConstants pushConstants; 
     pushConstants.model            = drawable.model;
     pushConstants.lightSpaceMatrix = lightSpaceMatrix;
 
     vkCmdPushConstants(
         cmd,
-        m_pipeline->getLayout(),
+        pipeline.getLayout(),
         VK_SHADER_STAGE_VERTEX_BIT,
         0,
         sizeof(ShadowMapPushConstants),
         &pushConstants);
 
     // Bind the vertex buffer
-    VkBuffer buffers[] = {drawable.vertexBuffer};
+    VkBuffer buffers[]     = {drawable.vertexBuffer};
     VkDeviceSize offsets[] = {0};
     vkCmdBindVertexBuffers(cmd, 0, 1, buffers, offsets);
 

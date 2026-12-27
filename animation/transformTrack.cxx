@@ -15,7 +15,7 @@ namespace deimos
 
     bool TransformTrack::isValid()
     {
-        return this->position.size() > 1 || this->rotation.size() > 1 || this->scaling.size() > 1;
+        return this->position.size() > 0 || this->rotation.size() > 0 || this->scaling.size() > 0;
     }
 
     float TransformTrack::getStartTime()
@@ -23,13 +23,13 @@ namespace deimos
         float result = 0.0;
         bool isSet = false;
 
-        if (this->position.size() > 1)
+        if (this->position.size() > 0)
         {
             result = this->position.getStartTime();
             isSet = true;
         }
 
-        if (this->rotation.size() > 1)
+        if (this->rotation.size() > 0)
         {
             float rotationStart = this->rotation.getStartTime();
             if (rotationStart < result || !isSet)
@@ -39,7 +39,7 @@ namespace deimos
             }
         }
 
-        if (this->scaling.size() > 1)
+        if (this->scaling.size() > 0)
         {
             float scalingStart = this->scaling.getStartTime();
             if (scalingStart < result || !isSet)
@@ -56,13 +56,13 @@ namespace deimos
         float result = 0.0;
         bool isSet = false;
 
-        if (this->position.size() > 1)
+        if (this->position.size() > 0)
         {
             result = this->position.getEndTime();
             isSet = true;
         }
 
-        if (this->rotation.size() > 1)
+        if (this->rotation.size() > 0)
         {
             float rotationEnd = this->rotation.getEndTime();
             if (rotationEnd > result || !isSet)
@@ -72,7 +72,7 @@ namespace deimos
             }
         }
 
-        if (this->scaling.size() > 1)
+        if (this->scaling.size() > 0)
         {
             float scalingEnd = this->scaling.getEndTime();
             if (scalingEnd > result || !isSet)
@@ -88,15 +88,15 @@ namespace deimos
     {
         Transform result = ref;
 
-        if (this->position.size() > 1)
+        if (this->position.size() > 0)
         {
             result.translation = this->position.sample(time, looping);
         }
-        if (this->rotation.size() > 1)
+        if (this->rotation.size() > 0)
         {
             result.orientation = this->rotation.sample(time, looping);
         }
-        if (this->scaling.size() > 1)
+        if (this->scaling.size() > 0)
         {
             result.scaling = this->scaling.sample(time, looping);
         }

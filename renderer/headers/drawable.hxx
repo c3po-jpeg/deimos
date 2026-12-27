@@ -22,6 +22,10 @@ struct RenderJob
     uint32_t       indexCount;
     deimos::Mat4x4 model;
     MaterialId     material = DEFAULT_MATERIAL;
+
+    // skinned meshes only
+    VkBuffer                           skinBuffer = VK_NULL_HANDLE;
+    const std::vector<deimos::Mat4x4> *palette    = nullptr;
 };
 
 #endif

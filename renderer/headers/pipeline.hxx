@@ -20,6 +20,7 @@ struct PipelineConfig
     VkPrimitiveTopology                            topology              = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
     VkDescriptorSetLayout                          globalDescLayout      = VK_NULL_HANDLE;
     VkDescriptorSetLayout                          materialDescLayout    = VK_NULL_HANDLE;
+    VkDescriptorSetLayout                          jointDescLayout       = VK_NULL_HANDLE;
     bool                                           wireframe             = false;
     bool                                           depthOnly             = false; // mostly for shadow map pipelines
     std::vector<VkVertexInputBindingDescription>   bindingDescriptions;

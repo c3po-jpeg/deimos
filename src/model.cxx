@@ -113,6 +113,30 @@ namespace
                 { out.indices[i] = v; });
         }
 
+        // skinning attributes come as a pair
+        auto joints  = prim.findAttribute("JOINTS_0");
+        auto weights = prim.findAttribute("WEIGHTS_0");
+        if (joints != prim.attributes.end() && weights != prim.attributes.end())
+        {
+            out.skin.resize(out.vertices.size());
+
+            fastgltf::iterateAccessorWithIndex<fastgltf::math::u16vec4>(
+                asset, asset.accessors[joints->accessorIndex],
+                [&](fastgltf::math::u16vec4 j, std::size_t i)
+                {
+                    for (int k = 0; k < 4; ++k)
+                        out.skin[i].joints[k] = static_cast<int16_t>(j[k]);
+                });
+
+            fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec4>(
+                asset, asset.accessors[weights->accessorIndex],
+                [&](fastgltf::math::fvec4 w, std::size_t i)
+                {
+                    for (int k = 0; k < 4; ++k)
+                        out.skin[i].weights[k] = w[k];
+                });
+        }
+
         if (!hasNormals && !out.indices.empty())
             generateNormals(out);
 
@@ -483,7 +507,8 @@ Model::Model(Core &core, MaterialPool &pool, const std::filesystem::path &path)
         fastgltf::Options::AllowDouble |
         fastgltf::Options::LoadExternalBuffers |
         fastgltf::Options::LoadExternalImages |
-        fastgltf::Options::GenerateMeshIndices;
+        fastgltf::Options::GenerateMeshIndices |
+        fastgltf::Options::DecomposeNodeMatrices;;
 
     auto gltfFile = fastgltf::MappedGltfFile::FromPath(path);
     if (!bool(gltfFile))

@@ -107,7 +107,6 @@ Pipeline::Pipeline(PipelineConfig &config)
     multisampling.sampleShadingEnable   = VK_FALSE;
     multisampling.rasterizationSamples  = VK_SAMPLE_COUNT_1_BIT;
 
-
     VkPipelineColorBlendAttachmentState colorBlendAttachment{};
     colorBlendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
     colorBlendAttachment.blendEnable    = VK_FALSE;
@@ -121,6 +120,7 @@ Pipeline::Pipeline(PipelineConfig &config)
     std::vector<VkDescriptorSetLayout> setLayouts;
     if (config.globalDescLayout   != VK_NULL_HANDLE) setLayouts.push_back(config.globalDescLayout);
     if (config.materialDescLayout != VK_NULL_HANDLE) setLayouts.push_back(config.materialDescLayout);
+    if (config.jointDescLayout    != VK_NULL_HANDLE) setLayouts.push_back(config.jointDescLayout);
 
     VkPipelineLayoutCreateInfo layoutInfo{};
     layoutInfo.sType                  = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
@@ -164,7 +164,6 @@ Pipeline::Pipeline(PipelineConfig &config)
     {
         throw std::runtime_error("failed to create graphics pipeline!");
     }
-
 }
 
 Pipeline::~Pipeline()

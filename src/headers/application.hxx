@@ -15,6 +15,7 @@ class MaterialPool;
 class ShadowMap;
 class Scene;
 class Gui;
+class JointBuffer;
 
 /**
  * Application -- manages Vulkan/SDL initialization, rendering pipeline,
@@ -71,11 +72,14 @@ private:
     std::unique_ptr<Core>               m_core;
     std::unique_ptr<Swapchain>          m_swapchain;
     std::unique_ptr<RenderPass>         m_renderPass;
+    std::unique_ptr<JointBuffer>        m_joints;
     std::unique_ptr<ShadowMap>          m_shadowMap;
     std::unique_ptr<GlobalDescriptor>   m_globalDescriptor;
     std::unique_ptr<MaterialPool>       m_materialPool;
     std::unique_ptr<Pipeline>           m_pipeline;
     std::unique_ptr<Pipeline>           m_wireframePipeline;
+    std::unique_ptr<Pipeline>           m_skinnedPipeline;
+    std::unique_ptr<Pipeline>           m_skinnedWireframePipeline;
     std::unique_ptr<Renderer>           m_renderer;
     std::unique_ptr<Gui>                m_gui;
 

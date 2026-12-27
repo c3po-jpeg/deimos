@@ -14,7 +14,7 @@ class Model;
 class AnimationController
 {
 public:
-    AnimationController();
+    AnimationController()  = default;
     ~AnimationController() = default;
 
     void play(size_t clip)

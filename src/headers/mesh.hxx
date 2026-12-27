@@ -101,7 +101,7 @@ public:
 
     VkBuffer   vertexBuffer() const {return m_vb.get();}
     VkBuffer   indexBuffer()  const {return m_ib.get();}
-    VkBuffer   skinedBuffer() const {return m_skin.get();}
+    VkBuffer   skinBuffer()   const {return m_skin.get();} // null if rigid 
     uint32_t   vertexCount()  const {return m_nv;}
     uint32_t   indexCount()   const {return m_ni;}
     MaterialId material()     const {return m_material;}

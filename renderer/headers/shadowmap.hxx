@@ -17,7 +17,7 @@ public:
      * @param resolution Shadow map size in texels (power of 2, default 2048).
      *                   Higher = sharper shadows but more VRAM and fill cost.
      */
-    ShadowMap(Core &core, uint32_t resolution = 2048);
+    ShadowMap(Core &core, VkDescriptorSetLayout jointLayout, uint32_t resolution = 2048);
 
     ShadowMap(const ShadowMap &)            = delete;
     ShadowMap &operator=(const ShadowMap &) = delete;
@@ -38,14 +38,16 @@ public:
     deimos::Mat4x4 computeLightSpaceMatrix(
         deimos::Vec3f lightDir,
         deimos::Vec3f sceneCenter = {0.0f, 0.0f, 0.0f},
-        float    sceneRadius = 15.0f) const;
+        float         sceneRadius = 15.0f) const;
 
     //----Shadow Creation cycle---------------------------------
     //render objects to shadowmap before to the actual screen
     // call beginRenderpass() then draw objects using shadow pass pipeline then finish with endRenderpass 
     // pass current renderer command buffer
     void beginRenderpass(VkCommandBuffer cmd);
-    void drawShadow(VkCommandBuffer cmd, const struct RenderJob &drawable, const deimos::Mat4x4 &lightSpaceMatrix);
+    // jointSet and jointOffset are only used for skinned drawables
+    void drawShadow(VkCommandBuffer cmd, const struct RenderJob &drawable, const deimos::Mat4x4 &lightSpaceMatrix,
+                    VkDescriptorSet jointSet, uint32_t jointOffset);
     void endRenderpass(VkCommandBuffer cmd);
 
 private:
@@ -53,6 +55,8 @@ private:
     VkExtent2D                m_extent;
     std::unique_ptr<Texture>  m_texture;
     std::unique_ptr<Pipeline> m_pipeline;
+    std::unique_ptr<Pipeline> m_skinnedPipeline;
+    VkDescriptorSetLayout     m_jointLayout = VK_NULL_HANDLE; 
     VkRenderPass              m_renderPass  = VK_NULL_HANDLE;
     VkFramebuffer             m_framebuffer = VK_NULL_HANDLE;
     VkSampler                 m_sampler     = VK_NULL_HANDLE;

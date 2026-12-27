@@ -12,6 +12,7 @@
 #include <Jolt/Physics/PhysicsSystem.h>
 
 #include "model.hxx"
+#include "animation.hxx"
 #include "physicstypes.hxx"
 
 struct Entity
@@ -26,6 +27,7 @@ struct Entity
     deimos::Transform            transform{};
     std::optional<BodyHandle>    body = std::nullopt;
     bool                         dynamic = false;
+    AnimationController          anim;
 
     void collect(std::vector<RenderJob> &out) const;
 };

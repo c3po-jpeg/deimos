@@ -66,7 +66,7 @@ public:
 
     // ----- Frame lifecycle ---------------------------------------------------
     // Returns the swapchain image index to use for this frame.
-    std::optional<uint32_t> getFrame(VkSwapchainKHR swapchain, VkExtent2D extent);
+    std::optional<uint32_t> getFrame(VkSwapchainKHR swapchain);
 
     // Opens the command buffer and starts the render pass.
     void beginRecording();

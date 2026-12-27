@@ -4,9 +4,6 @@
 
 namespace deimos
 {
-    template class Track<float, 1>;
-    template class Track<Vec3f, 3>;
-    template class Track<Quat, 4>;
 
     namespace TrackHelpers
     {
@@ -96,47 +93,15 @@ namespace deimos
         return TrackHelpers::AdjustHermiteResult(result);
     }
 
+    // Last key at or before `time`. Looping is handled by the Clip, so tracks only clamp.
     template <typename T, size_t N>
-    size_t Track<T, N>::frameIndex(float time, bool looping)
+    size_t Track<T, N>::frameIndex(float time, bool)
     {
-        if (this->frames.size() < 1)
-        {
-            return -1;
-        }
-
-        if (looping)
-        {
-            float startTime = this->getStartTime();
-            float endTime = this->getEndTime();
-            float difference = endTime - startTime;
-            time = fmodf((time - startTime), difference);
-            if (time < 0.0)
-            {
-                time += difference;
-            }
-            time += startTime;
-        }
-        else
-        {
-            if (time <= this->getStartTime())
-            {
-                return 0;
-            }
-            if (time >= this->frames[this->frames.size() - 2].time)
-            {
-                return this->frames.size() - 2;
-            }
-        }
-
-        for (size_t i = this->frames.size() - 1; i >= 0; --i)
-        {
+        for (size_t i = this->frames.size(); i-- > 0;)
             if (time >= this->frames[i].time)
-            {
                 return i;
-            }
-        }
 
-        return -1;
+        return 0;
     }
 
     template <typename T, size_t N>
@@ -200,70 +165,62 @@ namespace deimos
     template <typename T, size_t N>
     T Track<T, N>::sampleConst(float time, bool looping)
     {
-        size_t index = this->frameIndex(time, looping);
-
-        if ((int)index < 0 || (int)index >= (int)this->frames.size())
-        {
+        if (this->frames.empty())
             return T();
-        }
 
-        return this->cast(&this->frames[index].m_value[0]);
+        return this->cast(&this->frames[this->frameIndex(time, looping)].m_value[0]);
     }
 
     template <typename T, size_t N>
     T Track<T, N>::sampleLinear(float time, bool looping)
     {
-        size_t index = this->frameIndex(time, looping);
-        if ((int)index < 0 || (int)index >= (int)this->frames.size() - 1)
-        {
+        if (this->frames.empty())
             return T();
-        }
 
-        int nextFrame = index + 1;
-        float trackTime = this->adjustToFitTrack(time, looping);
-        float thisTime = this->frames[index].time;
-        float frameDelta = this->frames[nextFrame].time - thisTime;
-
-        if (frameDelta <= 0.0)
-        {
-            return T();
-        }
-
-        float t = (trackTime - thisTime) / frameDelta;
+        const size_t index = this->frameIndex(time, looping);
         T start = cast(&this->frames[index].m_value[0]);
-        T end = cast(&this->frames[nextFrame].m_value[0]);
 
-        return TrackHelpers::interpolate(start, end, t);
+        // on the last key, or before the first: hold the value
+        if (index + 1 >= this->frames.size() || time <= this->frames[index].time)
+            return start;
+
+        const float delta = this->frames[index + 1].time - this->frames[index].time;
+        if (delta <= 0.0f)
+            return start;
+
+        T end = cast(&this->frames[index + 1].m_value[0]);
+        return TrackHelpers::interpolate(start, end, (time - this->frames[index].time) / delta);
     }
+
     template <typename T, size_t N>
     T Track<T, N>::sampleCubic(float time, bool looping)
     {
-        int thisFrame = this->frameIndex(time, looping);
-        if (thisFrame < 0 || thisFrame >= this->frames.size() - 1)
-        {
+        if (this->frames.empty())
             return T();
-        }
 
-        int nextFrame = thisFrame + 1;
-        float trackTime = this->adjustToFitTrack(time, looping);
-        float thisTime = this->frames[thisFrame].time;
-        float frameDelta = this->frames[nextFrame].time - thisTime;
-        if (frameDelta <= 0.0f)
-        {
-            return T();
-        }
+        const size_t index = this->frameIndex(time, looping);
+        T point1 = cast(&this->frames[index].m_value[0]);
 
-        float t = (trackTime - thisTime) / frameDelta;
-        size_t fltSize = sizeof(float);
-        T point1 = cast(&this->frames[thisFrame].m_value[0]);
-        T slope1; // = mFrames[thisFrame].mOut * frameDelta;
-        memcpy(&slope1, this->frames[thisFrame].m_out, N * fltSize);
-        slope1 = slope1 * frameDelta;
-        T point2 = cast(&this->frames[nextFrame].m_value[0]);
-        T slope2; // = mFrames[nextFrame].mIn[0] * frameDelta;
-        memcpy(&slope2, this->frames[nextFrame].m_in, N * fltSize);
-        slope2 = slope2 * frameDelta;
+        if (index + 1 >= this->frames.size() || time <= this->frames[index].time)
+            return point1;
 
-        return hermite(t, point1, slope1, point2, slope2);
+        const float delta = this->frames[index + 1].time - this->frames[index].time;
+        if (delta <= 0.0f)
+            return point1;
+
+        T slope1;
+        T slope2;
+        memcpy(&slope1, this->frames[index].m_out, N * sizeof(float));
+        memcpy(&slope2, this->frames[index + 1].m_in, N * sizeof(float));
+        slope1 = slope1 * delta;
+        slope2 = slope2 * delta;
+        T point2 = cast(&this->frames[index + 1].m_value[0]);
+
+        return hermite((time - this->frames[index].time) / delta, point1, slope1, point2, slope2);
     }
+
+    // instantiated last, once every member is defined
+    template class Track<float, 1>;
+    template class Track<Vec3f, 3>;
+    template class Track<Quat, 4>;
 }

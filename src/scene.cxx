@@ -105,6 +105,10 @@ void Scene::update(float deltaTime, float aspect)
     // Update physics
     m_physicsWorld->update(deltaTime);
 
+    for (auto &e : m_entities)
+        if (e.model)
+            e.anim.update(*e.model, deltaTime);
+
     // Sync render state with physics bodies
     syncRenderables();
 }

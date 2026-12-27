@@ -14,6 +14,7 @@
 
 #include "../renderer/headers/core.hxx"
 #include "../renderer/headers/global_descriptor.hxx"
+#include "../renderer/headers/joint_buffer.hxx"
 #include "../renderer/headers/materialpool.hxx"
 #include "../renderer/headers/drawable.hxx"
 #include "../renderer/headers/pipeline.hxx"
@@ -80,7 +81,8 @@ void Application::initializeVulkan()
     m_core       = std::make_unique<Core>(m_window);
     m_swapchain  = std::make_unique<Swapchain>(*m_core, m_window);
     m_renderPass = std::make_unique<RenderPass>(*m_core, m_swapchain->getFormat(), m_swapchain->getDepthFormat());
-    m_shadowMap  = std::make_unique<ShadowMap>(*m_core);
+    m_joints     = std::make_unique<JointBuffer>(*m_core, MAX_FRAMES_IN_FLIGHT);
+    m_shadowMap  = std::make_unique<ShadowMap>(*m_core, m_joints->getLayout(), 4096);
 
     // ---- Pipeline -------------------------------------------------------
     Shader vertShader(*m_core, "build/shaders/shader.vert.spv");
@@ -117,6 +119,19 @@ void Application::initializeVulkan()
     pipelineConfig.wireframe = true;
     pipelineConfig.topology  = VK_PRIMITIVE_TOPOLOGY_LINE_LIST;
     m_wireframePipeline      = std::make_unique<Pipeline>(pipelineConfig);
+
+    // ---- Skinned pipelines: extra vertex buffer + joint set (set 2)
+    Shader skinnedShader(*m_core, "build/shaders/animation.vert.spv");
+    pipelineConfig.vertShader      = &skinnedShader;
+    pipelineConfig.jointDescLayout = m_joints->getLayout();
+    pipelineConfig.bindingDescriptions.push_back(SkinVertex::getBindingDescription());
+    for (const auto &attribute : SkinVertex::getAttributeDescriptions())
+        pipelineConfig.attributeDescriptions.push_back(attribute);
+    m_skinnedWireframePipeline = std::make_unique<Pipeline>(pipelineConfig);
+
+    pipelineConfig.wireframe = false;
+    pipelineConfig.topology  = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+    m_skinnedPipeline        = std::make_unique<Pipeline>(pipelineConfig);
 
     // ---- Renderer -------------------------------------------------------
     RendererConfig rendererConfig{
@@ -158,10 +173,13 @@ void Application::shutdownVulkan()
     // Then destroy the resources they were referencing
     m_pipeline.reset();
     m_wireframePipeline.reset();
+    m_skinnedPipeline.reset();
+    m_skinnedWireframePipeline.reset();
     m_globalDescriptor.reset();
     m_materialPool.reset();
 
     m_shadowMap.reset();
+    m_joints.reset();
     m_renderPass.reset();
     m_swapchain.reset();
     m_core.reset();
@@ -186,7 +204,11 @@ void Application::run(Scene &scene)
         // Handle window resize if needed
         if (m_windowResized)
         {
-            if (!recreateSwapchain()) { SDL_Delay(50); continue; }
+            if (!recreateSwapchain())
+            {
+                SDL_Delay(50); // minimised
+                continue;
+            }
             m_windowResized = false;
         }
 
@@ -300,62 +322,60 @@ void Application::renderFrame(Scene &scene)
     auto light = scene.getLight();
     light.lightSpaceMatrix = m_shadowMap->computeLightSpaceMatrix(deimos::Vec3f(light.direction.x, light.direction.y, light.direction.z));
 
-    t0 = SDL_GetPerformanceCounter();
-    auto frameIndex = m_renderer->getFrame(m_swapchain->getHandle(), m_swapchain->getExtent());
-    if (!frameIndex) { m_windowResized = true; return; }
-    t1 = SDL_GetPerformanceCounter();
+    const auto frameIndex = m_renderer->getFrame(m_swapchain->getHandle());
+    if (!frameIndex)
+    {
+        m_windowResized = true;
+        return;
+    }
+
+    const auto &drawables = scene.getDrawables();
+
+    // the fence has been waited on, so this frame's joint memory is free to write
+    m_joints->beginFrame();
+    std::vector<uint32_t> jointOffsets(drawables.size(), 0);
+    for (size_t i = 0; i < drawables.size(); ++i)
+        if (drawables[i].palette)
+            jointOffsets[i] = m_joints->push(*drawables[i].palette);
 
     m_renderer->beginRecording();
+    const VkCommandBuffer cmd = m_renderer->getCommandBuffer();
 
     // ---- Shadow render pass
-    {
-        m_shadowMap->beginRenderpass(m_renderer->getCommandBuffer());
-
-        for (const auto &drawable : scene.getDrawables())
-        {
-            m_shadowMap->drawShadow(m_renderer->getCommandBuffer(), drawable, light.lightSpaceMatrix);
-        }
-
-        m_shadowMap->endRenderpass(m_renderer->getCommandBuffer());
-    }
+    m_shadowMap->beginRenderpass(cmd);
+    for (size_t i = 0; i < drawables.size(); ++i)
+        m_shadowMap->drawShadow(cmd, drawables[i], light.lightSpaceMatrix, m_joints->getSet(), jointOffsets[i]);
+    m_shadowMap->endRenderpass(cmd);
 
     // ---- Main render pass
+    m_renderer->beginRenderPass(m_renderPass->getHandle(), *frameIndex, m_swapchain->getExtent());
+
+    const Pipeline &rigid   = m_wireframeMode ? *m_wireframePipeline        : *m_pipeline;
+    const Pipeline &skinned = m_wireframeMode ? *m_skinnedWireframePipeline : *m_skinnedPipeline;
+
+    // set 0 stays bound across both pipelines: their layouts agree on sets 0 and 1
+    m_renderer->bindGlobalDescriptors(scene.getCamera().getUBO(), light, rigid.getLayout());
+
+    for (size_t i = 0; i < drawables.size(); ++i)
     {
-        m_renderer->beginRenderPass(m_renderPass->getHandle(), *frameIndex, m_swapchain->getExtent());
+        const RenderJob &job     = drawables[i];
+        const Pipeline &pipeline = job.palette ? skinned : rigid;
 
-        if (m_wireframeMode)
-        {
-            m_renderer->bindPipeline(*m_wireframePipeline);
-            m_renderer->bindGlobalDescriptors(scene.getCamera().getUBO(), light, m_wireframePipeline->getLayout());
-            for (const auto &drawable : scene.getDrawables())
-            {
-                m_renderer->bindMaterial(drawable.material, m_wireframePipeline->getLayout());
-                m_renderer->draw(drawable, *m_wireframePipeline);
-            }
-        }
-        else
-        {
-            m_renderer->bindPipeline(*m_pipeline);
-            m_renderer->bindGlobalDescriptors(scene.getCamera().getUBO(), light, m_pipeline->getLayout());
-            for (const auto &drawable : scene.getDrawables())
-            {
-                m_renderer->bindMaterial(drawable.material, m_pipeline->getLayout());
-                m_renderer->draw(drawable, *m_pipeline);
-            }
-
-            // ---- ImGui ----
-            ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), m_renderer->getCommandBuffer());
-        }
-
-        m_renderer->endRenderPass();
+        m_renderer->bindPipeline(pipeline);
+        m_renderer->bindMaterial(job.material, pipeline.getLayout());
+        if (job.palette)
+            m_joints->bind(cmd, pipeline.getLayout(), 2, jointOffsets[i]);
+        m_renderer->draw(job, pipeline);
     }
 
+    if (!m_wireframeMode)
+        ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), cmd);
+
+    m_renderer->endRenderPass();
     m_renderer->endRecording();
 
-    t2 = SDL_GetPerformanceCounter();
     if (!m_renderer->presentFrame(m_swapchain->getHandle(), *frameIndex))
-    m_windowResized = true;
-    t3 = SDL_GetPerformanceCounter();
+        m_windowResized = true;
 }
 
 bool Application::recreateSwapchain()
