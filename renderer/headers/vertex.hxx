@@ -26,10 +26,16 @@ struct Vertex3D
     static std::vector<VkVertexInputAttributeDescription> getAttributeDescriptions();
 };
 
+/**
+ * SkinVertex -- second vertex buffer (binding 1), only for skinned meshes.
+ * Matches animation.vert:
+ *   location 4 -- weights (vec4)
+ *   location 5 -- joints  (ivec4)
+ */
 struct SkinVertex
 {
-    uint16_t joints[4];
     float    weights[4];
+    int16_t  joints[4];
 
     static VkVertexInputBindingDescription                getBindingDescription();
     static std::vector<VkVertexInputAttributeDescription> getAttributeDescriptions();

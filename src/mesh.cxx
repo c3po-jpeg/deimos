@@ -3,7 +3,7 @@
 #include <math.h>
 
 Mesh::Mesh(Core &core, const MeshData &d, MaterialId material)
-    : m_core(core), m_vb(core), m_ib(core)
+    : m_core(core), m_vb(core),m_skin(core), m_ib(core)
 {
     if (d.vertices.empty())
         throw std::runtime_error("Mesh must have at least one vertex.");
@@ -18,6 +18,16 @@ Mesh::Mesh(Core &core, const MeshData &d, MaterialId material)
         VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 
     m_vb.uploadDeviceLocal(d.vertices);
+
+    if (!d.skin.empty())
+    {
+        m_skin.create(
+            sizeof(SkinVertex) * d.skin.size(),
+            VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+            VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+        
+        m_skin.uploadData(d.skin);
+    }
 
     if (!d.indices.empty())
     {

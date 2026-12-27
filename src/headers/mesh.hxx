@@ -14,8 +14,9 @@
 
 struct MeshData
 {
-    std::vector<Vertex3D> vertices;
-    std::vector<uint32_t> indices;
+    std::vector<Vertex3D>   vertices;
+    std::vector<uint32_t>   indices;
+    std::vector<SkinVertex> skin;
 };
 
 struct AABB
@@ -100,13 +101,14 @@ public:
 
     VkBuffer   vertexBuffer() const {return m_vb.get();}
     VkBuffer   indexBuffer()  const {return m_ib.get();}
+    VkBuffer   skinedBuffer() const {return m_skin.get();}
     uint32_t   vertexCount()  const {return m_nv;}
     uint32_t   indexCount()   const {return m_ni;}
     MaterialId material()     const {return m_material;}
 
 private:
     Core      &m_core;
-    Buffer     m_vb, m_ib;
+    Buffer     m_vb, m_ib, m_skin;
     uint32_t   m_nv = 0, m_ni = 0;
     MaterialId m_material = DEFAULT_MATERIAL;
 };

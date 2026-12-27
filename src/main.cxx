@@ -56,7 +56,7 @@ int main(void /* int argc, char *argv[] */)
         // add container(sand box) to scene
         // bottom
         auto desc = SpawnDesc{
-            .shape    = BoxDesc{{200.0f, 1.0f, 200.0f}},
+            .shape    = BoxDesc{{400.0f, 0.5f, 400.0f}},
             .material = Material::textured(floorGrid, 40.0f),
             .col      = std::make_optional<deimos::Color3f>({1.0f, 1.0f, 1.0f}),
             .position = {0.0f, -5.0f, 0.0f},

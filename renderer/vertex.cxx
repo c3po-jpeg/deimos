@@ -62,17 +62,17 @@ std::vector<VkVertexInputAttributeDescription> SkinVertex::getAttributeDescripti
 {
     return {
         {
-            .location = 4,
-            .binding  = 1,
-            .format   = VK_FORMAT_R16G16B16A16_UINT,
-            .offset   = offsetof(SkinVertex, joints)
-        },
-
-        {
-            .location = 5, 
+            .location = 4, 
             .binding  = 1, 
             .format   = VK_FORMAT_R32G32B32A32_SFLOAT, 
             .offset   = offsetof(SkinVertex, weights)
+        },
+
+        {
+            .location = 5,
+            .binding  = 1,
+            .format   = VK_FORMAT_R16G16B16A16_SINT,
+            .offset   = offsetof(SkinVertex, joints)
         },
     };
 }
