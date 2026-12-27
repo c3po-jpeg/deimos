@@ -26,7 +26,7 @@ Mesh::Mesh(Core &core, const MeshData &d, MaterialId material)
             VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
             VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
         
-        m_skin.uploadData(d.skin);
+        m_skin.uploadDeviceLocal(d.skin);
     }
 
     if (!d.indices.empty())

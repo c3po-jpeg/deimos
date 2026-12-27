@@ -82,7 +82,7 @@ void Application::initializeVulkan()
     m_swapchain  = std::make_unique<Swapchain>(*m_core, m_window);
     m_renderPass = std::make_unique<RenderPass>(*m_core, m_swapchain->getFormat(), m_swapchain->getDepthFormat());
     m_joints     = std::make_unique<JointBuffer>(*m_core, MAX_FRAMES_IN_FLIGHT);
-    m_shadowMap  = std::make_unique<ShadowMap>(*m_core, m_joints->getLayout(), 4096);
+    m_shadowMap  = std::make_unique<ShadowMap>(*m_core, m_joints->getLayout());
 
     // ---- Pipeline -------------------------------------------------------
     Shader vertShader(*m_core, "build/shaders/shader.vert.spv");

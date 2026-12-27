@@ -47,7 +47,7 @@ int main(void /* int argc, char *argv[] */)
         // model loading
         scene.spawn(SpawnDesc{
             .shape    = ModelDesc{
-                .path = "models/robot/scene.gltf", 
+                .path = "models/astronaut/scene.gltf", 
                 .size = 4.0f},
             .position = {0.0f, 1.0f, -2.0f},
             .physics  = {.kind = BodyKind::Static} 
