@@ -547,14 +547,25 @@ Model::Model(Core &core, MaterialPool &pool, const std::filesystem::path &path)
 
     m_normalize = Normalization::UnitSize;
 
+    // get nodes from gltf file
     m_nodes.resize(asset.nodes.size(), Node{});
     for (size_t i = 0; i < asset.nodes.size(); ++i)
-    m_nodes[i] = readNode(asset.nodes[i]);
+    {   
+        m_nodes[i] = readNode(asset.nodes[i]);
 
+        const auto &t = std::get<fastgltf::TRS>(asset.nodes[i].transform);
+        m_nodes[i].rest = deimos::Transform(
+            deimos::Vec3f(t.translation.x(), t.translation.y(), t.translation.z()),
+            deimos::Quat(t.rotation.x(), t.rotation.y(), t.rotation.z(), t.rotation.w()),
+            deimos::Vec3f(t.scale.x(), t.scale.y(), t.scale.z()));
+    }
+
+    // set parent node for every child
     for (size_t i = 0; i < asset.nodes.size(); ++i)
         for (auto child : asset.nodes[i].children)
             m_nodes[child].parent = static_cast<uint32_t>(i);
 
+    // read skins from gltf
     for (auto &skin: asset.skins)
         m_skins.push_back(readSkin(asset, skin));
 
@@ -565,14 +576,35 @@ Model::Model(Core &core, MaterialPool &pool, const std::filesystem::path &path)
         const auto global = globalTransform(n);
         const MeshRange r = m_meshRanges[*m_nodes[n].meshIndex];
 
+        std::vector<deimos::Mat4x4> joints;
+        if (m_nodes[n].skinIndex)
+        {
+            const Skin &skin = m_skins[*m_nodes[n].skinIndex];
+            for (size_t j = 0; j < skin.joints.size(); ++j)
+                joints.push_back(globalTransform(skin.joints[j]) * skin.inverseBindMatrices[j]);
+        }
+
         for (size_t i = r.first; i < r.first + r.count; ++i)
-            for (const auto &v : meshes[i].vertices)
+            for (size_t k = 0; k < meshes[i].vertices.size(); ++k)
             {
-                const auto p = global * deimos::Vec4f(v.pos.x, v.pos.y, v.pos.z, 1.0f);
+                const auto &v = meshes[i].vertices[k].pos;
+                const deimos::Vec4f pos(v.x, v.y, v.z, 1.0f);
+
+                deimos::Vec4f p;
+                if (!joints.empty() && !meshes[i].skin.empty())
+                {
+                    const SkinVertex &s = meshes[i].skin[k];
+                    for (int w = 0; w < 4; ++w)
+                        p = p + (joints.at(s.joints[w]) * pos) * s.weights[w];
+                }
+                else
+                    p = global * pos;
+
                 m_bounds.expand(deimos::Vec3f(p.x, p.y, p.z));
             }
     }
 
+    //get animation clips
     for (auto &animation: asset.animations)
         m_animationClips.push_back(readClip(asset, animation));
 

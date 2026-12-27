@@ -15,6 +15,7 @@ struct Node
     std::optional<uint32_t> meshIndex = std::nullopt;
     std::optional<uint32_t> skinIndex = std::nullopt;
     deimos::Mat4x4          transform = deimos::Mat4x4::identity();
+    deimos::Transform       rest      = deimos::Transform();
 };
 
 struct Skin
@@ -42,6 +43,7 @@ public:
     ~Model() = default;
 
     const std::vector<Node>       &getNodes()         const { return m_nodes; }
+    const std::vector<Skin>       &getSkins()         const { return m_skins; }
     const std::vector<MeshRange>  &getMeshRanges()    const { return m_meshRanges; }
     const std::vector<Mesh>       &getMeshes()        const { return m_meshes; }
     const std::vector<MaterialId> &getMaterials()     const { return m_materials; }
