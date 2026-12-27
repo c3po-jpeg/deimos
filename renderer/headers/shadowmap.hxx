@@ -3,7 +3,9 @@
 
 #include <vulkan/vulkan.h>
 #include <memory>
+
 #include "texture.hxx"
+
 #include "../../math/headers/mat4.hxx"
 #include "../../math/headers/vec3.hxx"
 

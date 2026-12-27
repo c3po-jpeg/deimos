@@ -3,7 +3,7 @@ add_library(deimos_renderer STATIC
     buffer.cxx
     core.cxx
     global_descriptor.cxx
-    joint_buffer.cxx
+    jointpool.cxx
     materialpool.cxx
     pipeline.cxx
     renderer.cxx

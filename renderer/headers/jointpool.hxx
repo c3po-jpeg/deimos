@@ -23,14 +23,14 @@ struct SkeletonUBO
     std::array<deimos::Mat4x4, MAX_JOINTS> joints;
 };
 
-class JointBuffer
+class JointPool
 {
     public:
-    JointBuffer(Core &core, uint32_t framesInFlight, uint32_t capacity = 64);
-    ~JointBuffer();
+    JointPool(Core &core, uint32_t framesInFlight, uint32_t capacity = 64);
+    ~JointPool();
 
-    JointBuffer(const JointBuffer &)            = delete;
-    JointBuffer &operator=(const JointBuffer &) = delete;
+    JointPool(const JointPool &)            = delete;
+    JointPool &operator=(const JointPool &) = delete;
 
     void beginFrame();
 

@@ -14,7 +14,7 @@
 
 #include "../renderer/headers/core.hxx"
 #include "../renderer/headers/global_descriptor.hxx"
-#include "../renderer/headers/joint_buffer.hxx"
+#include "../renderer/headers/jointpool.hxx"
 #include "../renderer/headers/materialpool.hxx"
 #include "../renderer/headers/drawable.hxx"
 #include "../renderer/headers/pipeline.hxx"
@@ -81,7 +81,7 @@ void Application::initializeVulkan()
     m_core       = std::make_unique<Core>(m_window);
     m_swapchain  = std::make_unique<Swapchain>(*m_core, m_window);
     m_renderPass = std::make_unique<RenderPass>(*m_core, m_swapchain->getFormat(), m_swapchain->getDepthFormat());
-    m_joints     = std::make_unique<JointBuffer>(*m_core, MAX_FRAMES_IN_FLIGHT);
+    m_joints     = std::make_unique<JointPool>(*m_core, MAX_FRAMES_IN_FLIGHT);
     m_shadowMap  = std::make_unique<ShadowMap>(*m_core, m_joints->getLayout());
 
     // ---- Pipeline -------------------------------------------------------

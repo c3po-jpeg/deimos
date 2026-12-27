@@ -1,10 +1,10 @@
-#include "headers/joint_buffer.hxx"
+#include "headers/jointpool.hxx"
 #include "headers/core.hxx"
 
 #include <algorithm>
 #include <stdexcept>
 
-JointBuffer::JointBuffer(Core &core, uint32_t framesInFlight, uint32_t capacity)
+JointPool::JointPool(Core &core, uint32_t framesInFlight, uint32_t capacity)
     : m_core(core), m_frames(framesInFlight), m_capacity(capacity), m_buffer(core)
 {
     VkDevice device = core.getDevice();
@@ -60,20 +60,20 @@ JointBuffer::JointBuffer(Core &core, uint32_t framesInFlight, uint32_t capacity)
     vkUpdateDescriptorSets(device, 1, &write, 0, nullptr);
 }
 
-JointBuffer::~JointBuffer()
+JointPool::~JointPool()
 {
     vkDestroyDescriptorPool(m_core.getDevice(), m_pool, nullptr);
     vkDestroyDescriptorSetLayout(m_core.getDevice(), m_layout, nullptr);
 }
 
-void JointBuffer::beginFrame()
+void JointPool::beginFrame()
 {
     m_frame = (m_frame + 1) % m_frames;
     m_count = 0;
     m_uploaded.clear();
 }
 
-uint32_t JointBuffer::push(const std::vector<deimos::Mat4x4> &palette)
+uint32_t JointPool::push(const std::vector<deimos::Mat4x4> &palette)
 {
     if (auto it = m_uploaded.find(&palette); it != m_uploaded.end())
         return it->second;
@@ -91,7 +91,7 @@ uint32_t JointBuffer::push(const std::vector<deimos::Mat4x4> &palette)
     return offset;
 }
 
-void JointBuffer::bind(VkCommandBuffer cmd, VkPipelineLayout layout, uint32_t setIndex, uint32_t offset) const
+void JointPool::bind(VkCommandBuffer cmd, VkPipelineLayout layout, uint32_t setIndex, uint32_t offset) const
 {
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, setIndex, 1, &m_set, 1, &offset);
 }
