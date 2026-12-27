@@ -3,7 +3,7 @@
 #include <math.h>
 
 Mesh::Mesh(Core &core, const MeshData &d, MaterialId material)
-    : m_core(core), m_vb(core),m_skin(core), m_ib(core)
+    : m_core(core), m_vb(core), m_ib(core), m_skin(core)
 {
     if (d.vertices.empty())
         throw std::runtime_error("Mesh must have at least one vertex.");
