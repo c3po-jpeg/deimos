@@ -12,17 +12,18 @@
 class Core;
 
 constexpr uint32_t MAX_JOINTS = 128;
-/**
- * One large uniform buffer holding every skeleton drawn in a frame, with a region
- * per frame in flight. A single dynamic descriptor set covers it: the offset given
- * at bind time picks the skeleton.
- */
+
 struct SkeletonUBO
 {
     deimos::Mat4x4 root;
     std::array<deimos::Mat4x4, MAX_JOINTS> joints;
 };
 
+/**
+ * One large uniform buffer holding every skeleton drawn in a frame, with a region
+ * per frame in flight. A single dynamic descriptor set covers it: the offset given
+ * at bind time picks the skeleton.
+ */
 class JointPool
 {
     public:
