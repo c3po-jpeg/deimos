@@ -8,7 +8,7 @@ class Entity;
 class Player
 {
 public:
-    Player(Entity &m) : m_model(m),m_currentState(State::Idle) {}
+    Player(Entity &m);
     ~Player() = default;
 
     enum class State

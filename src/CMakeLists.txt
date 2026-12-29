@@ -4,6 +4,7 @@ add_executable(deimos
     scene.cxx
     mesh.cxx
     model.cxx
+    player.cxx
     application.cxx
     camera.cxx
     gui.cxx
